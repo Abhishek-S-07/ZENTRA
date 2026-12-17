@@ -5,6 +5,43 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+class BluetoothPoweredOffException implements Exception {
+  @override
+  String toString() => 'Bluetooth is turned off.';
+}
+
+class BluetoothLocationServicesDisabledException implements Exception {
+  @override
+  String toString() => 'Location services are disabled.';
+}
+
+class BluetoothPermissionDeniedException implements Exception {
+  const BluetoothPermissionDeniedException({this.permanentlyDenied = false});
+
+  final bool permanentlyDenied;
+
+  @override
+  String toString() => permanentlyDenied
+      ? 'Bluetooth or Location permission is permanently denied.'
+      : 'Bluetooth and Location permissions were denied.';
+}
+
+class BleScanDiagnostics {
+  const BleScanDiagnostics({
+    required this.adapterState,
+    required this.locationServicesEnabled,
+    required this.bluetoothScanPermission,
+    required this.bluetoothConnectPermission,
+    required this.locationPermission,
+  });
+
+  final BluetoothAdapterState adapterState;
+  final bool? locationServicesEnabled;
+  final String bluetoothScanPermission;
+  final String bluetoothConnectPermission;
+  final String locationPermission;
+}
+
 class SensorVitals {
   const SensorVitals({
     required this.heartRate,
@@ -30,9 +67,6 @@ class SensorVitals {
 
   factory SensorVitals.fromJson(Map<String, dynamic> json) {
     final hardwareValue = _optionalInt(json, 'hw');
-    if (hardwareValue != null && hardwareValue != 0 && hardwareValue != 1) {
-      throw const FormatException('Sensor value "hw" must be 0 or 1');
-    }
     return SensorVitals(
       heartRate: _requiredInt(json, 'hr'),
       oxygen: _requiredInt(json, 'spo2'),
@@ -51,13 +85,15 @@ class NearbyBleDevice {
     required this.id,
     required this.rssi,
     required this.matchesPranaDrive,
+    this.isKnownDevice = false,
   });
 
   final BluetoothDevice device;
   final String name;
   final String id;
-  final int rssi;
+  final int? rssi;
   final bool matchesPranaDrive;
+  final bool isKnownDevice;
 }
 
 class BleService {
@@ -78,118 +114,96 @@ class BleService {
   String _pendingJson = '';
   bool _connected = false;
   SensorVitals? _latestVitals;
-  Completer<void>? _scanStopSignal;
 
   Stream<SensorVitals> get vitals => _vitalsController.stream;
   Stream<bool> get connectionChanges => _connectionController.stream;
+  Stream<List<NearbyBleDevice>> get scanResults =>
+      FlutterBluePlus.onScanResults.map(_nearbyDevicesFromResults);
+  Stream<bool> get isScanning => FlutterBluePlus.isScanning;
+  Stream<BluetoothAdapterState> get adapterStates => kIsWeb
+      ? Stream.value(BluetoothAdapterState.unavailable)
+      : FlutterBluePlus.adapterState;
   bool get isConnected => _connected;
   bool get isSupported => !kIsWeb;
   SensorVitals? get latestVitals => _latestVitals;
 
-  Future<List<NearbyBleDevice>> scanNearbyDevices({
-    Duration duration = const Duration(seconds: 7),
-  }) async {
+  Future<void> requestBluetoothPermissions() async {
     if (kIsWeb) {
       throw UnsupportedError('Bluetooth works on Android phone');
     }
     if (!await FlutterBluePlus.isSupported) {
       throw UnsupportedError('Bluetooth is not supported on this device');
     }
-    await _requestPermissions();
-    await _stopScanIfNeeded();
 
-    final stopSignal = Completer<void>();
-    _scanStopSignal = stopSignal;
-    final found = <String, NearbyBleDevice>{};
-    Object? scanError;
-    StackTrace? scanStackTrace;
-    final resultsSubscription = FlutterBluePlus.scanResults.listen(
-      (results) {
-        for (final result in results) {
-          final device = result.device;
-          final advertisedName = device.advName;
-          final name = advertisedName.isNotEmpty
-              ? advertisedName
-              : device.platformName.isNotEmpty
-              ? device.platformName
-              : 'Unknown device';
-          final matchesService = result.advertisementData.serviceUuids.any(
-            (uuid) => uuid == Guid(serviceUuid),
-          );
-          final entry = NearbyBleDevice(
-            device: device,
-            name: name,
-            id: device.remoteId.str,
-            rssi: result.rssi,
-            matchesPranaDrive: name == deviceName || matchesService,
-          );
-          final previous = found[entry.id];
-          if (previous == null || entry.rssi > previous.rssi) {
-            found[entry.id] = entry;
-          }
-        }
-      },
-      onError: (Object error, StackTrace stackTrace) {
-        scanError = error;
-        scanStackTrace = stackTrace;
-      },
-    );
-
-    try {
-      await FlutterBluePlus.startScan(
-        timeout: duration,
-        androidUsesFineLocation: true,
-        webOptionalServices: [Guid(serviceUuid)],
-      );
-      await Future.any([Future<void>.delayed(duration), stopSignal.future]);
-      if (scanError != null) {
-        Error.throwWithStackTrace(
-          scanError!,
-          scanStackTrace ?? StackTrace.current,
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      final results = await <Permission>[
+        Permission.bluetoothScan,
+        Permission.bluetoothConnect,
+        Permission.locationWhenInUse,
+      ].request();
+      final deniedStatuses = results.values
+          .where((status) => !status.isGranted)
+          .toList();
+      if (deniedStatuses.isNotEmpty) {
+        throw BluetoothPermissionDeniedException(
+          permanentlyDenied: deniedStatuses.any(
+            (status) => status.isPermanentlyDenied || status.isRestricted,
+          ),
         );
       }
-    } finally {
-      await _stopScanIfNeeded();
-      await resultsSubscription.cancel();
-      if (identical(_scanStopSignal, stopSignal)) _scanStopSignal = null;
-    }
-
-    final devices = found.values.toList()
-      ..sort((first, second) {
-        if (first.matchesPranaDrive != second.matchesPranaDrive) {
-          return first.matchesPranaDrive ? -1 : 1;
-        }
-        return second.rssi.compareTo(first.rssi);
-      });
-    return devices;
-  }
-
-  Future<void> stopScan() async {
-    await _stopScanIfNeeded();
-    final stopSignal = _scanStopSignal;
-    if (stopSignal != null && !stopSignal.isCompleted) {
-      stopSignal.complete();
+    } else if (defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS) {
+      final status = await Permission.bluetooth.request();
+      if (!status.isGranted) {
+        throw BluetoothPermissionDeniedException(
+          permanentlyDenied: status.isPermanentlyDenied || status.isRestricted,
+        );
+      }
     }
   }
 
-  Future<void> connect(BluetoothDevice device) async {
-    if (kIsWeb) {
-      throw UnsupportedError('Bluetooth works on Android phone');
+  Future<void> startScan({
+    bool requestPermissions = true,
+    ValueChanged<BleScanDiagnostics>? onDiagnostics,
+  }) async {
+    if (requestPermissions) {
+      await requestBluetoothPermissions();
     }
-    if (!await FlutterBluePlus.isSupported) {
-      throw UnsupportedError('Bluetooth is not supported on this device');
+    final diagnostics = await readScanDiagnostics();
+    onDiagnostics?.call(diagnostics);
+
+    if (defaultTargetPlatform == TargetPlatform.android &&
+        diagnostics.locationServicesEnabled == false) {
+      throw BluetoothLocationServicesDisabledException();
     }
-    if (_connected) return;
+
+    await _ensureAdapterOn(await _readAdapterState());
+    await FlutterBluePlus.stopScan();
+    await FlutterBluePlus.startScan(
+      timeout: const Duration(seconds: 12),
+      androidScanMode: AndroidScanMode.lowLatency,
+    );
+  }
+
+  Future<void> stopScan() => FlutterBluePlus.stopScan();
+
+  Future<void> turnOnBluetooth() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    await FlutterBluePlus.turnOn();
+  }
+
+  Future<void> connect(
+    BluetoothDevice device, {
+    Duration timeout = const Duration(seconds: 12),
+  }) async {
+    await _ensureConnectReady();
+    if (_connected && _device?.remoteId == device.remoteId) return;
     if (_device != null) await disconnect();
-
-    await _requestPermissions();
 
     try {
       _device = device;
-      await device.connect(
-        license: License.nonprofit,
-        timeout: const Duration(seconds: 20),
-      );
+      await FlutterBluePlus.stopScan();
+      await device.connect(license: License.nonprofit, timeout: timeout);
       _connectionSubscription = device.connectionState.listen((state) {
         _setConnected(state == BluetoothConnectionState.connected);
       });
@@ -203,16 +217,30 @@ class BleService {
         (item) => item.uuid == Guid(vitalsUuid),
         orElse: () => throw StateError('Sensor readings were not found'),
       );
-      _buzzer = service.characteristics.firstWhere(
-        (item) => item.uuid == Guid(buzzerUuid),
-        orElse: () => throw StateError('Sensor buzzer was not found'),
-      );
+      BluetoothCharacteristic? buzzerCharacteristic;
+      for (final characteristic in service.characteristics) {
+        if (characteristic.uuid == Guid(buzzerUuid)) {
+          buzzerCharacteristic = characteristic;
+          break;
+        }
+      }
+      _buzzer = buzzerCharacteristic;
 
       _vitalsSubscription = vitalsCharacteristic.onValueReceived.listen(
         _readNotification,
         onError: _vitalsController.addError,
       );
       await vitalsCharacteristic.setNotifyValue(true);
+      if (vitalsCharacteristic.properties.read) {
+        try {
+          final initialBytes = await vitalsCharacteristic.read();
+          if (initialBytes.isNotEmpty) {
+            _readNotification(initialBytes);
+          }
+        } on Object catch (error, stackTrace) {
+          _vitalsController.addError(error, stackTrace);
+        }
+      }
       _setConnected(true);
     } on Object {
       await disconnect();
@@ -228,6 +256,7 @@ class BleService {
     final device = _device;
     _device = null;
     _buzzer = null;
+    _latestVitals = null;
     _pendingJson = '';
     if (device != null && device.isConnected) await device.disconnect();
     _setConnected(false);
@@ -238,7 +267,9 @@ class BleService {
     if (!_connected || buzzer == null) {
       throw StateError('Connect the sensor before testing the buzzer');
     }
-    await buzzer.write(const [1]);
+    final withoutResponse =
+        !buzzer.properties.write && buzzer.properties.writeWithoutResponse;
+    await buzzer.write(const [1], withoutResponse: withoutResponse);
   }
 
   Future<void> dispose() async {
@@ -247,25 +278,158 @@ class BleService {
     await _connectionController.close();
   }
 
-  Future<void> _requestPermissions() async {
-    final permissions = defaultTargetPlatform == TargetPlatform.android
-        ? <Permission>[
-            Permission.bluetoothScan,
-            Permission.bluetoothConnect,
-            Permission.locationWhenInUse,
-          ]
-        : defaultTargetPlatform == TargetPlatform.iOS ||
-              defaultTargetPlatform == TargetPlatform.macOS
-        ? <Permission>[Permission.bluetooth]
-        : const <Permission>[];
-    final results = await permissions.request();
-    if (results.values.any((status) => !status.isGranted)) {
-      throw StateError('Bluetooth permissions were not granted');
+  Future<void> _ensureConnectReady() async {
+    if (kIsWeb) {
+      throw UnsupportedError('Bluetooth works on Android phone');
+    }
+    if (!await FlutterBluePlus.isSupported) {
+      throw UnsupportedError('Bluetooth is not supported on this device');
+    }
+
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      final connectStatus = await Permission.bluetoothConnect.request();
+      if (!connectStatus.isGranted) {
+        throw BluetoothPermissionDeniedException(
+          permanentlyDenied:
+              connectStatus.isPermanentlyDenied || connectStatus.isRestricted,
+        );
+      }
+    } else if (defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS) {
+      final status = await Permission.bluetooth.request();
+      if (!status.isGranted) {
+        throw BluetoothPermissionDeniedException(
+          permanentlyDenied: status.isPermanentlyDenied || status.isRestricted,
+        );
+      }
+    }
+
+    await _ensureAdapterOn(await _readAdapterState());
+  }
+
+  Future<BluetoothAdapterState> _readAdapterState() async {
+    try {
+      return await FlutterBluePlus.adapterState
+          .firstWhere((state) => state != BluetoothAdapterState.unknown)
+          .timeout(const Duration(seconds: 3));
+    } on TimeoutException {
+      return FlutterBluePlus.adapterStateNow;
     }
   }
 
-  Future<void> _stopScanIfNeeded() async {
-    if (FlutterBluePlus.isScanningNow) await FlutterBluePlus.stopScan();
+  Future<void> _ensureAdapterOn(BluetoothAdapterState adapterState) async {
+    if (adapterState == BluetoothAdapterState.unauthorized) {
+      throw const BluetoothPermissionDeniedException(permanentlyDenied: true);
+    }
+    if (adapterState == BluetoothAdapterState.turningOn) {
+      try {
+        await FlutterBluePlus.adapterState
+            .firstWhere((state) => state == BluetoothAdapterState.on)
+            .timeout(const Duration(seconds: 8));
+      } on TimeoutException {
+        throw BluetoothPoweredOffException();
+      }
+    } else if (adapterState != BluetoothAdapterState.on) {
+      throw BluetoothPoweredOffException();
+    }
+  }
+
+  Future<BleScanDiagnostics> readScanDiagnostics() async {
+    final adapterState = FlutterBluePlus.adapterStateNow;
+    if (defaultTargetPlatform != TargetPlatform.android) {
+      return BleScanDiagnostics(
+        adapterState: adapterState,
+        locationServicesEnabled: null,
+        bluetoothScanPermission: 'not applicable',
+        bluetoothConnectPermission: 'not applicable',
+        locationPermission: 'not applicable',
+      );
+    }
+
+    final scanPermission = await Permission.bluetoothScan.status;
+    final connectPermission = await Permission.bluetoothConnect.status;
+    final locationPermission = await Permission.locationWhenInUse.status;
+    final locationServicesEnabled =
+        (await Permission.location.serviceStatus).isEnabled;
+    return BleScanDiagnostics(
+      adapterState: adapterState,
+      locationServicesEnabled: locationServicesEnabled,
+      bluetoothScanPermission: _permissionName(scanPermission),
+      bluetoothConnectPermission: _permissionName(connectPermission),
+      locationPermission: _permissionName(locationPermission),
+    );
+  }
+
+  Future<List<NearbyBleDevice>> knownDevices() async {
+    final devices = <String, NearbyBleDevice>{};
+    void addDevice(BluetoothDevice device) {
+      final id = device.remoteId.str;
+      final adv = device.advName.trim();
+      final platform = device.platformName.trim();
+      final name = platform.isNotEmpty
+          ? platform
+          : adv.isNotEmpty
+          ? adv
+          : 'Unnamed ($id)';
+      devices[id] = NearbyBleDevice(
+        device: device,
+        name: name,
+        id: id,
+        rssi: null,
+        matchesPranaDrive: adv == deviceName || platform == deviceName,
+        isKnownDevice: true,
+      );
+    }
+
+    for (final device in FlutterBluePlus.connectedDevices) {
+      addDevice(device);
+    }
+    final systemDevices = await FlutterBluePlus.systemDevices(
+      defaultTargetPlatform == TargetPlatform.android
+          ? const []
+          : [Guid(serviceUuid), Guid('1800')],
+    );
+    for (final device in systemDevices) {
+      addDevice(device);
+    }
+
+    return devices.values.toList()..sort(_compareDevices);
+  }
+
+  List<NearbyBleDevice> _nearbyDevicesFromResults(List<ScanResult> results) {
+    final devices = <String, NearbyBleDevice>{};
+    for (final result in results) {
+      final device = result.device;
+      final advName = result.advertisementData.advName.trim().isNotEmpty
+          ? result.advertisementData.advName.trim()
+          : device.advName.trim();
+      final platformName = device.platformName.trim();
+      final name = platformName.isNotEmpty
+          ? platformName
+          : advName.isNotEmpty
+          ? advName
+          : 'Unnamed (${device.remoteId.str})';
+      final matchesService = result.advertisementData.serviceUuids.any(
+        (uuid) => uuid == Guid(serviceUuid),
+      );
+      final entry = NearbyBleDevice(
+        device: device,
+        name: name,
+        id: device.remoteId.str,
+        rssi: result.rssi,
+        matchesPranaDrive:
+            advName == deviceName ||
+            platformName == deviceName ||
+            matchesService,
+      );
+      final previous = devices[entry.id];
+      if (previous == null ||
+          (entry.rssi ?? -1000) > (previous.rssi ?? -1000)) {
+        devices[entry.id] = entry;
+      }
+    }
+
+    return devices.values.toList()..sort(_compareDevices);
   }
 
   void _readNotification(List<int> bytes) {
@@ -330,6 +494,16 @@ class BleService {
   }
 }
 
+int _compareDevices(NearbyBleDevice first, NearbyBleDevice second) {
+  if (first.matchesPranaDrive != second.matchesPranaDrive) {
+    return first.matchesPranaDrive ? -1 : 1;
+  }
+  return (second.rssi ?? -1000).compareTo(first.rssi ?? -1000);
+}
+
+String _permissionName(PermissionStatus status) =>
+    status.toString().split('.').last;
+
 int _requiredInt(Map<String, dynamic> json, String key) {
   final value = _parseSensorInt(json[key]);
   if (value == null) {
@@ -350,6 +524,7 @@ int? _optionalInt(Map<String, dynamic> json, String key) {
 
 int? _parseSensorInt(Object? value) {
   final numericValue = switch (value) {
+    bool flag => flag ? 1 : 0,
     num number => number,
     String text => num.tryParse(text.trim()),
     _ => null,

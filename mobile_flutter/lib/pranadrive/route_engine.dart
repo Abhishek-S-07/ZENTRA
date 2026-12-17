@@ -60,6 +60,7 @@ class CandidateRoute {
     required this.summary,
     required this.steps,
     required this.sourceEndpoint,
+    this.guidanceSteps = const [],
   });
 
   final String id;
@@ -70,6 +71,7 @@ class CandidateRoute {
   final String summary;
   final List<String> steps;
   final String sourceEndpoint;
+  final List<RouteManeuver> guidanceSteps;
 
   String get routeSignature => points
       .map(
@@ -88,7 +90,22 @@ class CandidateRoute {
     summary: summary,
     steps: steps,
     sourceEndpoint: sourceEndpoint,
+    guidanceSteps: guidanceSteps,
   );
+}
+
+class RouteManeuver {
+  const RouteManeuver({
+    required this.type,
+    required this.modifier,
+    required this.roadName,
+    required this.distanceMeters,
+  });
+
+  final String type;
+  final String modifier;
+  final String roadName;
+  final double distanceMeters;
 }
 
 class RouteOptimizationResult {
@@ -372,6 +389,7 @@ class RouteEngine {
 
     final legs = raw['legs'];
     final steps = <String>[];
+    final guidanceSteps = <RouteManeuver>[];
     var summary = '';
     if (legs is List && legs.isNotEmpty && legs.first is Map<String, dynamic>) {
       final firstLeg = legs.first as Map<String, dynamic>;
@@ -396,6 +414,17 @@ class RouteEngine {
             name,
           ].where((part) => part.trim().isNotEmpty).join(' ');
           if (instruction.isNotEmpty) steps.add(instruction);
+          final distance = step['distance'];
+          if (maneuver is Map<String, dynamic> && distance is num) {
+            guidanceSteps.add(
+              RouteManeuver(
+                type: type,
+                modifier: modifier,
+                roadName: name,
+                distanceMeters: distance.toDouble(),
+              ),
+            );
+          }
         }
       }
     }
@@ -410,6 +439,7 @@ class RouteEngine {
       summary: summary,
       steps: List.unmodifiable(steps),
       sourceEndpoint: endpoint,
+      guidanceSteps: List.unmodifiable(guidanceSteps),
     );
   }
 

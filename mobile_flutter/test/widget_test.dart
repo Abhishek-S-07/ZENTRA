@@ -41,4 +41,26 @@ void main() {
     expect(find.text('உங்கள் பெயரைத் தேர்ந்தெடுக்கவும்'), findsOneWidget);
     expect(find.text('பணியைத் தொடங்கவும்'), findsOneWidget);
   });
+
+  testWidgets('Bluetooth tap immediately opens the sensor picker', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const PranaDriveApp());
+    await tester.tap(find.text('TN-01-G-1084'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('CHECK AMBULANCE'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Karthik R.'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('START DUTY'));
+    await tester.tap(find.text('START DUTY'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Sensor: Off'));
+    await tester.tap(find.text('Sensor: Off'));
+    await tester.pump();
+
+    expect(find.text('Choose the sensor to connect'), findsOneWidget);
+    expect(find.text('Retry Scan'), findsOneWidget);
+  });
 }

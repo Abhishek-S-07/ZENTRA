@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mobile_flutter/pranadrive/ble_service.dart';
+import 'package:mobile_flutter/pranadrive/patient_qr_payload.dart';
 import 'package:mobile_flutter/pranadrive/route_engine.dart';
 
 void main() {
@@ -41,6 +42,10 @@ void main() {
     expect(routes.first.points, hasLength(3));
     expect(routes.first.points.first.latitude, closeTo(13.01, 0.00001));
     expect(routes.first.steps, contains('turn right Anna Salai'));
+    expect(routes.first.guidanceSteps, hasLength(1));
+    expect(routes.first.guidanceSteps.first.modifier, 'right');
+    expect(routes.first.guidanceSteps.first.roadName, 'Anna Salai');
+    expect(routes.first.guidanceSteps.first.distanceMeters, 420);
     expect(routes.first.sourceEndpoint, 'https://osrm.test');
   });
 
@@ -205,6 +210,45 @@ void main() {
     });
     expect(disconnectedSensor.isSensorHardwareConnected, isFalse);
   });
+
+  test('defaults sensor hardware to connected when hw is omitted', () {
+    final vitals = SensorVitals.fromJson({
+      'hr': '78.0',
+      'spo2': 95.5,
+      'f': 1.0,
+      't': '2',
+      's': 1.0,
+    });
+
+    expect(vitals.heartRate, 78);
+    expect(vitals.oxygen, 96);
+    expect(vitals.fingerDetected, isTrue);
+    expect(vitals.triage, 2);
+    expect(vitals.paymentCard, 1);
+    expect(vitals.isSensorHardwareConnected, isTrue);
+  });
+
+  test('treats any nonzero sensor hardware value as connected', () {
+    final vitals = SensorVitals.fromJson({
+      'hw': '2.0',
+      'hr': 78,
+      'spo2': 95,
+      'f': 1,
+    });
+
+    expect(vitals.isSensorHardwareConnected, isTrue);
+  });
+
+  test('reads patient details from supported QR field names', () {
+    final patient = PatientQrPayload.parse(
+      '{"abha_id":"P-104","patient_name":"Anu","blood_group":"a+","scheme":"Private"}',
+    );
+
+    expect(patient.patientId, 'P-104');
+    expect(patient.name, 'Anu');
+    expect(patient.bloodGroup, 'a+');
+    expect(patient.scheme, 'Private');
+  });
 }
 
 HospitalTarget _hospital(String id, HospitalReadiness readiness) =>
@@ -253,6 +297,7 @@ const _osrmResponse = {
           'steps': [
             {
               'name': 'Anna Salai',
+              'distance': 420,
               'maneuver': {'type': 'turn', 'modifier': 'right'},
             },
           ],
