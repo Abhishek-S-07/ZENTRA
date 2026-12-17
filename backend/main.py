@@ -53,6 +53,7 @@ app.add_middleware(
 
 connected_ws: Set[WebSocket] = set()
 mqtt_client: Optional[PranaMQTTClient] = None
+_app_event_loop: Optional[asyncio.AbstractEventLoop] = None
 
 demo_state: Dict[str, Any] = {
     "active": False,
@@ -72,6 +73,13 @@ def _get_cached_scheme_source() -> str:
         _scheme_source_cache["data_source"] = res.get("data_source", "local_fallback")
         _scheme_source_cache["ts"] = now
     return _scheme_source_cache["data_source"]
+
+
+def _schedule_state_broadcast() -> None:
+    """Schedule an immediate WebSocket update from the MQTT worker thread."""
+    loop = _app_event_loop
+    if loop and loop.is_running():
+        loop.call_soon_threadsafe(lambda: asyncio.create_task(broadcast_state()))
 
 
 # ---------------- Pydantic Request Models ----------------
@@ -169,6 +177,11 @@ def build_full_state() -> Dict[str, Any]:
                 "icu_free_staff": h["icu_free_staff"],
                 "effective_icu": h["icu_free_staff"] if is_stale else h["icu_free_sensor"],
                 "o2_pct": h["o2_pct"],
+                "bed_proxy": h["bed_proxy"],
+                "staff_confirm": h["staff_confirm"],
+                "mismatch": bool(h["mismatch"]),
+                "dist_cm": h["dist_cm"],
+                "last_updated": h["last_updated"],
                 "sensor_age_sec": round(age, 1),
                 "ttl_sec": ttl,
                 "is_stale": is_stale,
@@ -335,9 +348,8 @@ async def _demo_replay_loop() -> None:
             execute_write("UPDATE hospitals SET o2_pct = 76.0, sensor_ts = ? WHERE id = 'RGGGH'", (now,))
             execute_write("UPDATE hospitals SET sensor_ts = ? WHERE id IN ('ROYAPETTAH', 'KMC')", (now,))
             res = check_hysteresis_and_reroute("108-TN01", force_reason="RGGGH HX711 O2 dropped to 76% (< 80% threshold)")
-            if res.get("match_result", {}).get("hold_id") and mqtt_client:
-                for j in ROUTES_CACHE["junctions"][:2]:
-                    mqtt_client.publish_corridor_cmd(j["node"], "GREEN", res["match_result"]["hold_id"], "108-TN01")
+            if res.get("rerouted") and mqtt_client:
+                mqtt_client.publish_corridor_cmd("J1", "NORMAL")
         elif step in (4, 5, 6):
             demo_state["phase"] = "REROUTED -> ROYAPETTAH"
             roya_idx = min(len(poly_roya) - 1, step + 1)
@@ -368,11 +380,12 @@ async def _demo_replay_loop() -> None:
 
 @app.on_event("startup")
 async def on_startup() -> None:
-    global mqtt_client
+    global mqtt_client, _app_event_loop
+    _app_event_loop = asyncio.get_running_loop()
     init_db()
     seed_initial_data(force=False)
     load_cmchis_csv()
-    mqtt_client = PranaMQTTClient()
+    mqtt_client = PranaMQTTClient(on_state_change=_schedule_state_broadcast)
     mqtt_client.start()
     asyncio.create_task(_ws_broadcaster_loop())
     asyncio.create_task(_demo_replay_loop())
@@ -380,8 +393,10 @@ async def on_startup() -> None:
 
 @app.on_event("shutdown")
 async def on_shutdown() -> None:
+    global _app_event_loop
     if mqtt_client:
         mqtt_client.stop()
+    _app_event_loop = None
 
 
 # ---------------- REST Endpoints ----------------
@@ -627,8 +642,7 @@ def api_dispatch(req: DispatchRequest) -> Dict[str, Any]:
 
     # Lock-gated Green Corridor: MQTT command fires ONLY after bed lock confirmation
     if res["matched"] and res["hold_id"] and mqtt_client:
-        for j in ROUTES_CACHE.get("junctions", []):
-            mqtt_client.publish_corridor_cmd(j["node"], "GREEN", res["hold_id"], req.ambulance_id)
+        mqtt_client.publish_corridor_cmd("J1", "GREEN", res["hold_id"])
 
     return res
 
@@ -802,16 +816,16 @@ def api_donor_opt_in(req: DonorOptInRequest) -> Dict[str, Any]:
 @app.post("/api/driver/road-blocked")
 def api_driver_road_blocked(req: RoadBlockedRequest) -> Dict[str, Any]:
     res = check_hysteresis_and_reroute(req.ambulance_id, force_reason=req.reason)
-    if res.get("rerouted") and res.get("match_result", {}).get("hold_id") and mqtt_client:
-        hold_id = res["match_result"]["hold_id"]
-        for j in ROUTES_CACHE.get("junctions", [])[:2]:
-            mqtt_client.publish_corridor_cmd(j["node"], "GREEN", hold_id, req.ambulance_id)
+    if res.get("rerouted") and mqtt_client:
+        mqtt_client.publish_corridor_cmd("J1", "NORMAL")
     return res
 
 
 @app.post("/api/hold/{hold_id}/release")
 def api_release_hold(hold_id: str) -> Dict[str, Any]:
     execute_write("UPDATE bed_holds SET status = 'RELEASED' WHERE hold_id = ?", (hold_id,))
+    if mqtt_client:
+        mqtt_client.publish_corridor_cmd("J1", "NORMAL")
     append_audit_log(
         event_type="RELEASE_MANUAL",
         reason=f"Manual dispatcher release of {hold_id}.",

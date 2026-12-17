@@ -44,6 +44,11 @@ def init_db() -> None:
                     icu_free_staff INTEGER NOT NULL DEFAULT 0,
                     o2_pct REAL NOT NULL DEFAULT 0.0,
                     sensor_ts REAL NOT NULL DEFAULT 0.0,
+                    last_updated REAL NOT NULL DEFAULT 0.0,
+                    bed_proxy INTEGER NOT NULL DEFAULT 0,
+                    staff_confirm INTEGER NOT NULL DEFAULT 0,
+                    mismatch INTEGER NOT NULL DEFAULT 0,
+                    dist_cm REAL NOT NULL DEFAULT 0.0,
                     staff_confirmed_at REAL NOT NULL DEFAULT 0.0,
                     ttl_sec INTEGER NOT NULL DEFAULT 15,
                     specialist_on_call TEXT NOT NULL DEFAULT '',
@@ -162,6 +167,19 @@ def init_db() -> None:
                 CREATE INDEX IF NOT EXISTS idx_cmchis_pvt_govt ON cmchis_hospitals(pvt_govt);
                 """
             )
+            # Upgrade existing SQLite databases without requiring a rebuild.
+            hospital_columns = {
+                row["name"] for row in cur.execute("PRAGMA table_info(hospitals)").fetchall()
+            }
+            for column, definition in {
+                "last_updated": "REAL NOT NULL DEFAULT 0.0",
+                "bed_proxy": "INTEGER NOT NULL DEFAULT 0",
+                "staff_confirm": "INTEGER NOT NULL DEFAULT 0",
+                "mismatch": "INTEGER NOT NULL DEFAULT 0",
+                "dist_cm": "REAL NOT NULL DEFAULT 0.0",
+            }.items():
+                if column not in hospital_columns:
+                    cur.execute(f"ALTER TABLE hospitals ADD COLUMN {column} {definition}")
             conn.commit()
         finally:
             conn.close()

@@ -75,52 +75,80 @@ class PranaMQTTClient:
         logger.warning("Disconnected from Mosquitto MQTT broker (rc=%s)", rc)
 
     def _on_message(self, client: Any, userdata: Any, msg: Any) -> None:
+        payload_text = msg.payload.decode("utf-8", errors="replace")
+        print(f"[MQTT RX] topic={msg.topic} payload={payload_text}", flush=True)
         try:
-            payload = json.loads(msg.payload.decode("utf-8"))
-        except Exception:
-            return
+            payload = json.loads(payload_text)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            logger.warning("Ignoring invalid JSON MQTT message on %s", msg.topic)
+            payload = None
 
         topic = msg.topic
         parts = topic.split("/")
         now = time.time()
+        try:
+            if isinstance(payload, dict) and len(parts) == 4 and parts[0].lower() == "pranalink" and parts[1].lower() == "hospital" and parts[3].lower() == "status":
+                self.last_node2_ts = now
+                self._handle_hospital_status(parts[2], payload, now)
+            elif isinstance(payload, dict) and len(parts) == 4 and parts[0].lower() == "pranalink" and parts[1].lower() == "ambulance" and parts[3].lower() == "vitals":
+                self.last_node1_ts = now
+                self._handle_ambulance_vitals(parts[2], payload, now)
+        except Exception:
+            logger.exception("Failed to process MQTT message on %s", topic)
+        finally:
+            if self.on_state_change:
+                self.on_state_change()
 
-        if len(parts) == 4 and parts[0] == "pranalink" and parts[1] == "hospital" and parts[3] == "status":
-            hospital_id = parts[2]
-            self.last_node2_ts = now
-            self._handle_hospital_status(hospital_id, payload, now)
-        elif len(parts) == 4 and parts[0] == "pranalink" and parts[1] == "ambulance" and parts[3] == "vitals":
-            ambulance_id = parts[2]
-            self.last_node1_ts = now
-            self._handle_ambulance_vitals(ambulance_id, payload, now)
-
-        if self.on_state_change:
-            self.on_state_change()
+    @staticmethod
+    def _as_bool(value: Any, default: bool = False) -> bool:
+        if value is None:
+            return default
+        if isinstance(value, str):
+            return value.strip().lower() in ("1", "true", "yes", "on")
+        return bool(value)
 
     def _handle_hospital_status(self, hospital_id: str, payload: Dict[str, Any], now: float) -> None:
-        hosp = fetch_one("SELECT * FROM hospitals WHERE id = ?", (hospital_id,))
+        payload_hospital_id = str(payload.get("hospital_id") or hospital_id).strip()
+        topic_hospital_id = str(hospital_id).strip()
+        if payload_hospital_id.casefold() != topic_hospital_id.casefold():
+            logger.warning(
+                "Hospital ID mismatch: topic=%s payload=%s; ignoring packet",
+                topic_hospital_id,
+                payload_hospital_id,
+            )
+            return
+
+        hosp = fetch_one("SELECT * FROM hospitals WHERE LOWER(id) = LOWER(?)", (topic_hospital_id,))
         if not hosp:
             return
 
         icu_sensor = int(payload.get("icu_free", payload.get("icu_free_sensor", hosp["icu_free_sensor"])))
         o2_pct = float(payload.get("o2_pct", hosp["o2_pct"]))
         icu_staff = int(hosp["icu_free_staff"])
-        mismatch = 1 if icu_sensor != icu_staff else 0
+        bed_proxy = int(payload.get("bed_proxy", hosp["bed_proxy"]))
+        staff_confirm = int(self._as_bool(payload.get("staff_confirm"), bool(hosp["staff_confirm"])))
+        dist_cm = float(payload.get("dist_cm", hosp["dist_cm"]))
+        mismatch = int(
+            self._as_bool(payload.get("mismatch"), icu_sensor != icu_staff)
+        )
+        canonical_hospital_id = hosp["id"]
 
         execute_write(
             """
             UPDATE hospitals
-            SET icu_free_sensor = ?, o2_pct = ?, sensor_ts = ?, staff_mismatch = ?
+            SET icu_free_sensor = ?, o2_pct = ?, sensor_ts = ?, last_updated = ?,
+                bed_proxy = ?, staff_confirm = ?, mismatch = ?, dist_cm = ?, staff_mismatch = ?
             WHERE id = ?
             """,
-            (icu_sensor, o2_pct, now, mismatch, hospital_id),
+            (icu_sensor, o2_pct, now, now, bed_proxy, staff_confirm, mismatch, dist_cm, mismatch, canonical_hospital_id),
         )
 
-        if mismatch and not hosp.get("staff_mismatch"):
+        if mismatch and not hosp["staff_mismatch"]:
             append_audit_log(
                 event_type="MISMATCH",
-                reason=f"HC-SR04 sensor ({icu_sensor}) != staff confirmed ({icu_staff}) at {hosp['short_name']}.",
+                reason=f"Node 2 reported a bed/staff sensor mismatch at {hosp['short_name']} (ICU sensor={icu_sensor}, staff-confirmed beds={icu_staff}).",
                 category="hold",
-                hospital_id=hospital_id,
+                hospital_id=canonical_hospital_id,
                 actor="Node2-Telemetry",
             )
 
@@ -128,10 +156,12 @@ class PranaMQTTClient:
         if o2_pct < 80.0 or icu_sensor <= 0:
             active_ambs = fetch_all(
                 "SELECT id FROM ambulances WHERE target_hospital_id = ? AND status IN ('CORRIDOR_ACTIVE', 'EN_ROUTE', 'FILTERED_AND_LOCKED')",
-                (hospital_id,),
+                (canonical_hospital_id,),
             )
             for a in active_ambs:
-                check_hysteresis_and_reroute(a["id"])
+                result = check_hysteresis_and_reroute(a["id"])
+                if result.get("rerouted"):
+                    self.publish_corridor_cmd("J1", "NORMAL")
 
     def _handle_ambulance_vitals(self, ambulance_id: str, payload: Dict[str, Any], now: float) -> None:
         amb = fetch_one("SELECT * FROM ambulances WHERE id = ?", (ambulance_id,))
@@ -157,24 +187,20 @@ class PranaMQTTClient:
         self,
         node: str,
         signal: str,
-        hold_id: str,
-        ambulance_id: str,
+        hold_id: Optional[str] = None,
+        ambulance_id: Optional[str] = None,
     ) -> bool:
-        """Publish lock-gated R/Y/G corridor command to Node 3."""
-        topic = f"pranalink/corridor/{node}/cmd"
-        payload = json.dumps(
-            {
-                "node": node,
-                "signal": signal,
-                "hold_id": hold_id,
-                "ambulance_id": ambulance_id,
-                "ts": time.time(),
-            }
-        )
-        self.last_node3_ts = time.time()
+        """Publish the compact Node 3 command contract to the named junction."""
+        junction = node.upper()
+        if junction.startswith("NODE3_"):
+            junction = junction.removeprefix("NODE3_")
+        topic = f"pranalink/corridor/{junction}/cmd"
+        command = {"state": "GREEN", "hold_id": hold_id} if signal.upper() == "GREEN" else {"state": "NORMAL"}
+        payload = json.dumps(command, separators=(",", ":"))
         if self.connected:
             try:
                 self._client.publish(topic, payload, qos=1)
+                self.last_node3_ts = time.time()
                 return True
             except Exception:
                 return False
