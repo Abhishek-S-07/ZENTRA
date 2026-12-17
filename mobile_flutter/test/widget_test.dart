@@ -1,0 +1,44 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_flutter/pranadrive/pranadrive_app.dart';
+
+void main() {
+  testWidgets(
+    'system back returns to the previous screen without losing state',
+    (tester) async {
+      await tester.pumpWidget(const PranaDriveApp());
+      await tester.tap(find.text('TN-01-G-1084'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('CHECK AMBULANCE'));
+      await tester.pumpAndSettle();
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('CHECK AMBULANCE'), findsOneWidget);
+
+      await tester.tap(find.text('CHECK AMBULANCE'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ambulance: TN-01-G-1084'), findsOneWidget);
+    },
+  );
+
+  testWidgets('vehicle pairing and language changes use local state', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const PranaDriveApp());
+
+    expect(find.text('PranaDrive'), findsOneWidget);
+    await tester.tap(find.text('TN-01-G-1084'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('CHECK AMBULANCE'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ambulance: TN-01-G-1084'), findsOneWidget);
+    expect(find.text('Karthik R.'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('தமிழ்'));
+    await tester.tap(find.text('தமிழ்'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('உங்கள் பெயரைத் தேர்ந்தெடுக்கவும்'), findsOneWidget);
+    expect(find.text('பணியைத் தொடங்கவும்'), findsOneWidget);
+  });
+}

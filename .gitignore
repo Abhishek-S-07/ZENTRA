@@ -1,0 +1,10 @@
+# Flutter and Dart generated files
+mobile_flutter/.dart_tool/
+mobile_flutter/build/
+mobile_flutter/.flutter-plugins-dependencies
+mobile_flutter/**/.gradle/
+mobile_flutter/**/ephemeral/
+mobile_flutter/**/.plugin_symlinks/
+mobile_flutter/**/local.properties
+mobile_flutter/.idea/
+mobile_flutter/*.iml
