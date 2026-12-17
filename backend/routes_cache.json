@@ -1,0 +1,115 @@
+{
+  "origin": {
+    "id": "GUINDY",
+    "name": "Guindy / Anna University Sector",
+    "lat": 13.0067,
+    "lon": 80.2206
+  },
+  "hospitals": {
+    "RGGGH": {
+      "name": "Rajiv Gandhi Govt General Hospital",
+      "short_name": "RGGGH",
+      "lat": 13.0819,
+      "lon": 80.2756
+    },
+    "ROYAPETTAH": {
+      "name": "Govt Royapettah Hospital",
+      "short_name": "Royapettah",
+      "lat": 13.0539,
+      "lon": 80.2640
+    },
+    "KMC": {
+      "name": "Kilpauk Medical College Hospital",
+      "short_name": "Kilpauk MC",
+      "lat": 13.0785,
+      "lon": 80.2432
+    },
+    "PRIV_X": {
+      "name": "Private Hospital X",
+      "short_name": "Private Hosp X",
+      "lat": 13.0480,
+      "lon": 80.2480
+    }
+  },
+  "junctions": [
+    {
+      "id": "J1",
+      "name": "J1: Saidapet / Anna Salai Signal",
+      "lat": 13.0213,
+      "lon": 80.2270,
+      "node": "node3_j1"
+    },
+    {
+      "id": "J2",
+      "name": "J2: Teynampet / Gemini Flyover",
+      "lat": 13.0517,
+      "lon": 80.2517,
+      "node": "node3_j2"
+    },
+    {
+      "id": "J3",
+      "name": "J3: LIC / Anna Salai Junction",
+      "lat": 13.0650,
+      "lon": 80.2630,
+      "node": "node3_j3"
+    },
+    {
+      "id": "J4",
+      "name": "J4: Park Town / RGGGH Gate 2",
+      "lat": 13.0802,
+      "lon": 80.2735,
+      "node": "node3_j4"
+    }
+  ],
+  "routes": {
+    "guindy_to_rgggh": {
+      "from": "GUINDY",
+      "to": "RGGGH",
+      "label": "Guindy → Anna Salai → RGGGH Gate 2",
+      "eta_min": 14,
+      "polyline": [
+        [13.0067, 80.2206],
+        [13.0140, 80.2238],
+        [13.0213, 80.2270],
+        [13.0335, 80.2360],
+        [13.0448, 80.2455],
+        [13.0517, 80.2517],
+        [13.0588, 80.2575],
+        [13.0650, 80.2630],
+        [13.0725, 80.2688],
+        [13.0802, 80.2735],
+        [13.0819, 80.2756]
+      ]
+    },
+    "guindy_to_royapettah": {
+      "from": "GUINDY",
+      "to": "ROYAPETTAH",
+      "label": "Guindy → Teynampet → Royapettah GH (Alternate)",
+      "eta_min": 16,
+      "polyline": [
+        [13.0067, 80.2206],
+        [13.0140, 80.2238],
+        [13.0213, 80.2270],
+        [13.0335, 80.2360],
+        [13.0448, 80.2455],
+        [13.0517, 80.2517],
+        [13.0528, 80.2582],
+        [13.0539, 80.2640]
+      ]
+    },
+    "guindy_to_kmc": {
+      "from": "GUINDY",
+      "to": "KMC",
+      "label": "Guindy → Valluvar Kottam → Kilpauk MC",
+      "eta_min": 19,
+      "polyline": [
+        [13.0067, 80.2206],
+        [13.0213, 80.2270],
+        [13.0380, 80.2330],
+        [13.0540, 80.2385],
+        [13.0680, 80.2412],
+        [13.0785, 80.2432]
+      ]
+    }
+  }
+}

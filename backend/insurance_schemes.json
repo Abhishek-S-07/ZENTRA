@@ -1,0 +1,87 @@
+{
+  "reference_notice": "Reference summary — verify terms with hospital helpdesk",
+  "schemes": {
+    "CMCHIS": {
+      "code": "CMCHIS",
+      "name": "Chief Minister's Comprehensive Health Insurance Scheme (Tamil Nadu)",
+      "coverage_limit": "₹5,00,000 per family per year (cashless)",
+      "empanelment_rule": "Hospital must be empanelled under CMCHIS for Trauma / ICU specialty.",
+      "cashless_trauma_icu": "24x7 cashless emergency stabilization, trauma surgery, and ICU packages covered.",
+      "pre_auth_requirement": "Mandatory online pre-authorization within 24 hours of emergency admission; Hold ID acts as triage pre-auth token.",
+      "required_id": "CMCHIS Smart Card / Ration Card + Aadhaar or URN",
+      "exclusions": [
+        "Non-empanelled private hospitals (unless emergency life-saving stabilization under state rules)",
+        "Outpatient-only consultations without admission",
+        "Cosmetic or non-emergency elective procedures"
+      ],
+      "checklist": [
+        "Confirm hospital CMCHIS empanelment active for Trauma/ICU",
+        "Verify beneficiary CMCHIS URN / Ration Card at ER desk",
+        "Initiate cashless Golden Hour / ICU pre-auth package"
+      ],
+      "reference_note": "Reference summary — verify terms with hospital helpdesk",
+      "source_url": "https://www.cmchistn.com/empanelment/hospital-list",
+      "package_url": "https://www.cmchistn.com/empanelment/package-list",
+      "data_url": "https://www.tamilnadudata.org/health/cmchis/"
+    },
+    "NK-48": {
+      "code": "NK-48",
+      "name": "Innuyir Kappom – Nammai Kakkum 48 (NK-48)",
+      "coverage_limit": "Up to ₹1,00,000 for first 48 hours of road-accident emergency care",
+      "empanelment_rule": "Applicable across empanelled Government and Private trauma centers for road traffic accidents (RTAs).",
+      "cashless_trauma_icu": "Immediate cashless life-saving stabilization, ICU, blood, and emergency surgery for the first 48 hours.",
+      "pre_auth_requirement": "No prior card barrier for emergency stabilization; documentation & RTA MLC completed post-stabilization.",
+      "required_id": "None required prior to stabilization (post-stabilization Aadhaar / RTA details)",
+      "exclusions": [
+        "Non-road-traffic-accident medical emergencies",
+        "Treatment beyond initial 48 hours (transitions to CMCHIS / PM-JAY / Self-Pay)"
+      ],
+      "checklist": [
+        "Confirm Road Traffic Accident (RTA) trauma eligibility",
+        "Start immediate stabilization without upfront deposit or card delay",
+        "Log post-stabilization documentation within 48-hour window"
+      ],
+      "reference_note": "Reference summary — verify terms with hospital helpdesk",
+      "source_url": "https://www.cmchistn.com/empanelment/package-list"
+    },
+    "PM-JAY": {
+      "code": "PM-JAY",
+      "name": "Ayushman Bharat Pradhan Mantri Jan Arogya Yojana (AB PM-JAY)",
+      "coverage_limit": "₹5,00,000 per family per year (cashless secondary & tertiary care)",
+      "empanelment_rule": "Hospital must be AB PM-JAY empanelled with active HBP (Health Benefit Package) specialty.",
+      "cashless_trauma_icu": "Cashless emergency trauma, ICU, and surgical HBP packages with zero upfront deposit.",
+      "pre_auth_requirement": "HBP package selection and e-KYC / Ayushman card verification required for pre-authorization.",
+      "required_id": "Ayushman Bharat Card / PM-JAY ID + Aadhaar e-KYC",
+      "exclusions": [
+        "OPD diagnostics not linked to inpatient HBP package",
+        "Non-empanelled facilities without emergency referral"
+      ],
+      "checklist": [
+        "Verify hospital AB PM-JAY empanelment and HBP trauma package",
+        "Complete Ayushman Card / Aadhaar e-KYC at admission desk",
+        "Submit HBP emergency pre-authorization"
+      ],
+      "reference_note": "Reference summary — verify terms with hospital helpdesk",
+      "source_url": "https://hem.nha.gov.in/HBP.pdf"
+    },
+    "SELF-PAY": {
+      "code": "SELF-PAY",
+      "name": "Self-Pay / Uninsured Emergency Stabilization",
+      "coverage_limit": "Standard hospital schedule of charges (no active insurance scheme)",
+      "empanelment_rule": "All hospitals can admit under emergency stabilization; government hospitals provide subsidized/free care.",
+      "cashless_trauma_icu": "Emergency stabilization provided first; billing and financial counseling follow triage.",
+      "pre_auth_requirement": "No insurance pre-auth; check CMCHIS / NK-48 eligibility with hospital helpdesk if applicable.",
+      "required_id": "Government Photo ID / Emergency Registration",
+      "exclusions": [
+        "No third-party cashless insurer coverage"
+      ],
+      "checklist": [
+        "Proceed with immediate emergency stabilization",
+        "Screen patient for retrospective CMCHIS or NK-48 eligibility",
+        "Provide itemized estimate to next of kin"
+      ],
+      "reference_note": "Reference summary — verify terms with hospital helpdesk",
+      "source_url": "https://www.tamilnadudata.org/health/cmchis/"
+    }
+  }
+}

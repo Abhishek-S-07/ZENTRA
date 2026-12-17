@@ -1,0 +1,727 @@
+<!-- PranaGrid Three-Column Command -->
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PranaGrid — 108 Three-Column Command</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-teal': '#0f4c5c',
+        'on-deep-teal': '#FFFFFF',
+        'alert-amber': '#d97706',
+        'alert-amber-text': '#904D00',
+        'alert-amber-container': '#FFEDE3',
+        'on-alert-amber-container': '#2F1500',
+        'corridor-green': '#16a34a',
+        'corridor-green-text': '#006E2D',
+        'corridor-green-container': '#C5FFC8',
+        'on-corridor-green-container': '#002109',
+        'critical-red': '#dc2626',
+        'on-critical-red': '#FFFFFF',
+        'critical-red-container': '#FFEDEA',
+        'on-critical-red-container': '#690005',
+        'light-primary': '#0f4c5c',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#DCF5FF',
+        'light-on-primary-container': '#001F28',
+        'light-secondary': '#4E6168',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CFE3EB',
+        'light-on-secondary-container': '#0B1E24',
+        'light-surface': '#f3f8f9',
+        'light-on-surface': '#151D20',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EAF2F6',
+        'light-surface-container': '#DCE4E7',
+        'light-on-surface-variant': '#40484B',
+        'light-outline': '#70787C',
+        'light-outline-variant': '#C0C8CB',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'panel-padding': '16px',
+      },
+      fontFamily: {
+        'display': ['"Archivo"', 'sans-serif'],
+        'headline': ['"Archivo"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '700' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-switch': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-switch': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-switch': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&amp;family=Lato:wght@400;700&amp;family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .map-grid-bg {
+      background-color: #f3f8f9;
+      background-image:
+        linear-gradient(to right, rgba(15, 76, 92, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 76, 92, 0.05) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="flex flex-col min-h-[1024px] w-full" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- SLIM TOP HEADER BAR -->
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md px-gutter-lg py-gutter-sm bg-light-surface-container-lowest border-b border-light-outline-variant">
+      <!-- Brand + Primary Navigation Tabs -->
+      <div class="flex flex-wrap items-center gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-primary text-light-on-primary shrink-0">
+            <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">emergency</span>
+          </span>
+          <span class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">PranaGrid</span>
+        </div>
+
+        <nav aria-label="Primary Command Navigation" class="flex flex-wrap items-center gap-gutter-xs">
+          <button type="button" data-nav-tab="map" aria-current="page" class="px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">Command Map</span>
+          </button>
+          <button type="button" data-nav-tab="prearrival" class="px-gutter-md py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">ER Pre-Arrival</span>
+          </button>
+          <button type="button" data-nav-tab="blood" class="px-gutter-md py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">Blood Replenishment</span>
+          </button>
+          <button type="button" data-nav-tab="audit" class="px-gutter-md py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">Audit &amp; Consent</span>
+          </button>
+          <button type="button" data-nav-tab="impact" class="px-gutter-md py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span data-design-text-token="label-lg">Impact &amp; Sim</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Right Header Controls: Language, Role Switcher, Demo Mode -->
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <!-- English / Tamil Toggle -->
+        <div class="inline-flex items-center rounded border border-light-outline-variant bg-light-surface p-gutter-xs gap-gutter-xs" role="group" aria-label="Language toggle">
+          <button id="lang-en" type="button" aria-pressed="true" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-primary font-label text-label-sm">
+            <span data-design-text-token="label-sm">EN</span>
+          </button>
+          <button id="lang-ta" type="button" aria-pressed="false" class="px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm">
+            <span data-design-text-token="label-sm">தமிழ்</span>
+          </button>
+        </div>
+
+        <!-- Role Switcher -->
+        <div class="inline-flex items-center rounded border border-light-outline-variant bg-light-surface p-gutter-xs gap-gutter-xs" role="group" aria-label="Role switcher">
+          <button id="role-command" type="button" aria-pressed="true" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-primary text-light-on-primary font-label text-label-sm">
+            <span data-design-text-token="label-sm">Command</span>
+          </button>
+          <button id="role-staff" type="button" aria-pressed="false" class="px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm">
+            <span data-design-text-token="label-sm">Hospital Staff</span>
+          </button>
+        </div>
+
+        <!-- Prominent Demo Mode (SIMULATED) Toggle -->
+        <button id="demo-mode-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-alert-amber-container text-on-alert-amber-container border border-alert-amber font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">science</span>
+          <span id="demo-mode-btn-text" data-design-text-token="label-lg">Demo Mode (SIMULATED)</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- THREE-COLUMN COMMAND BODY (22% | 46% | 32%) -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-[22fr_46fr_32fr] w-full">
+
+      <!-- LEFT COLUMN (22%): Active Cases Panel -->
+      <aside class="flex flex-col gap-gutter-md p-gutter-md bg-light-surface border-r border-light-outline-variant" aria-label="Active Cases">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h1 id="heading-active-cases" class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Active Cases</h1>
+          <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-primary-container text-light-on-primary-container font-mono text-mono-sm tabular-nums">
+            <span data-design-text-token="mono-sm">3 LIVE</span>
+          </span>
+        </div>
+
+        <!-- Selected Case Banner -->
+        <div class="px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-mono text-mono-sm tabular-nums">
+          <span id="selected-case-banner" data-design-text-token="mono-sm">A1 (Triage 1) • RGGGH • HOLD-105 (08:42)</span>
+        </div>
+
+        <!-- Case Cards List (No patient names, ID/Hold only) -->
+        <div class="flex flex-col gap-gutter-sm">
+          <!-- Case A1 (Selected) -->
+          <button type="button" data-case-id="A1" aria-pressed="true" class="w-full text-left bg-light-surface-container-lowest border-2 border-light-primary rounded p-gutter-md flex flex-col gap-gutter-sm transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Case A1 • 108-TN01</span>
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-critical-red-container text-on-critical-red-container font-label text-label-sm">
+                <span data-design-text-token="label-sm">Triage 1</span>
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-xs font-mono text-mono-sm tabular-nums text-light-on-surface-variant">
+              <span data-design-text-token="mono-sm">HOLD-105</span>
+              <span id="a1-timer" class="text-light-primary" data-design-text-token="mono-sm">08:42</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">RGGGH • ETA <strong id="a1-eta" class="tabular-nums">14 min</strong></span>
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-corridor-green-container text-on-corridor-green-container font-label text-label-sm">
+                <span data-design-text-token="label-sm">Corridor ACTIVE</span>
+              </span>
+            </div>
+          </button>
+
+          <!-- Case A2 -->
+          <button type="button" data-case-id="A2" aria-pressed="false" class="w-full text-left bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-md flex flex-col gap-gutter-sm hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Case A2 • 108-TN07</span>
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-alert-amber-container text-on-alert-amber-container font-label text-label-sm">
+                <span data-design-text-token="label-sm">Triage 2</span>
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-xs font-mono text-mono-sm tabular-nums text-light-on-surface-variant">
+              <span data-design-text-token="mono-sm">HOLD-108</span>
+              <span data-design-text-token="mono-sm">11:15</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Kilpauk MC • ETA 19 min</span>
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">
+                <span data-design-text-token="label-sm">En Route</span>
+              </span>
+            </div>
+          </button>
+
+          <!-- Case B4 -->
+          <button type="button" data-case-id="B4" aria-pressed="false" class="w-full text-left bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-md flex flex-col gap-gutter-sm hover:bg-light-surface-container-low transition-colors duration-state-change ease-state-change">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Case B4 • 108-TN14</span>
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-alert-amber-container text-on-alert-amber-container font-label text-label-sm">
+                <span data-design-text-token="label-sm">Triage 2</span>
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-xs font-mono text-mono-sm tabular-nums text-light-on-surface-variant">
+              <span data-design-text-token="mono-sm">HOLD-112</span>
+              <span data-design-text-token="mono-sm">15:30</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Royapettah • ETA 24 min</span>
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm">
+                <span data-design-text-token="label-sm">Hold Pending</span>
+              </span>
+            </div>
+          </button>
+        </div>
+      </aside>
+
+      <!-- CENTER COLUMN (46%): Interactive City Map (#map) + Reroute Alert Feed Strip -->
+      <main class="flex flex-col bg-light-surface border-r border-light-outline-variant overflow-hidden">
+
+        <!-- Interactive City Map Container (#map) -->
+        <div id="map" class="relative flex-1 w-full min-h-[460px] map-grid-bg overflow-hidden select-none">
+          <svg id="city-map-svg" viewBox="0 0 960 660" class="w-full h-full object-cover" role="img" aria-label="Chennai 108 Command Map showing Green Corridor to RGGGH and bypassed Private Hospital X">
+            <!-- City Blocks -->
+            <g fill="#FFFFFF" stroke="#C0C8CB" stroke-width="1">
+              <rect x="44" y="44" width="170" height="106" rx="8"></rect>
+              <rect x="246" y="44" width="196" height="106" rx="8"></rect>
+              <rect x="478" y="44" width="210" height="106" rx="8"></rect>
+              <rect x="724" y="44" width="192" height="106" rx="8"></rect>
+
+              <rect x="44" y="192" width="170" height="142" rx="8"></rect>
+              <rect x="246" y="192" width="196" height="142" rx="8"></rect>
+              <rect x="478" y="192" width="210" height="142" rx="8"></rect>
+              <rect x="724" y="192" width="192" height="142" rx="8"></rect>
+
+              <rect x="44" y="374" width="170" height="142" rx="8"></rect>
+              <rect x="246" y="374" width="196" height="142" rx="8"></rect>
+              <rect x="478" y="374" width="210" height="142" rx="8"></rect>
+              <rect x="724" y="374" width="192" height="142" rx="8"></rect>
+            </g>
+
+            <!-- Cooum River -->
+            <path d="M 0 546 C 220 518, 420 578, 660 548 C 790 532, 880 542, 960 536 L 960 568 C 880 574, 790 564, 660 580 C 420 610, 220 550, 0 576 Z" fill="#DCF5FF" stroke="#9ACEE1" stroke-width="1.5"></path>
+
+            <!-- Arterial Roads -->
+            <g stroke="#DCE4E7" stroke-width="10" stroke-linecap="round" fill="none">
+              <line x1="0" y1="172" x2="960" y2="172"></line>
+              <line x1="0" y1="354" x2="960" y2="354"></line>
+              <line x1="230" y1="0" x2="230" y2="660"></line>
+              <line x1="460" y1="0" x2="460" y2="660"></line>
+              <line x1="706" y1="0" x2="706" y2="660"></line>
+            </g>
+
+            <!-- Active Green Corridor Path -->
+            <path d="M 116 446 L 230 446 L 230 172 L 706 172 L 706 258 L 808 258" fill="none" stroke="#C5FFC8" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"></path>
+            <path d="M 116 446 L 230 446 L 230 172 L 706 172 L 706 258 L 808 258" fill="none" stroke="#16a34a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 6"></path>
+
+            <!-- Junction Signals -->
+            <g id="map-junctions" class="cursor-pointer">
+              <g data-junction="J1: Kilpauk Med Signal" transform="translate(230, 446)">
+                <circle r="10" fill="#FFFFFF" stroke="#16a34a" stroke-width="3"></circle>
+                <circle r="4" fill="#16a34a"></circle>
+              </g>
+              <g data-junction="J2: Ega Theatre Signal" transform="translate(230, 172)">
+                <circle r="10" fill="#FFFFFF" stroke="#16a34a" stroke-width="3"></circle>
+                <circle r="4" fill="#16a34a"></circle>
+              </g>
+              <g data-junction="J3: Dasaprakash Jct (Hysteresis)" transform="translate(460, 172)">
+                <circle r="10" fill="#FFFFFF" stroke="#16a34a" stroke-width="3"></circle>
+                <circle r="4" fill="#16a34a"></circle>
+              </g>
+              <g data-junction="J4: Ripon Building Signal" transform="translate(706, 172)">
+                <circle r="10" fill="#FFFFFF" stroke="#16a34a" stroke-width="3"></circle>
+                <circle r="4" fill="#16a34a"></circle>
+              </g>
+            </g>
+
+            <!-- Bypassed Private Hospital X (Red Fail Marker) -->
+            <g transform="translate(460, 430)">
+              <rect x="-74" y="18" width="148" height="24" rx="6" fill="#FFEDEA" stroke="#dc2626" stroke-width="1"></rect>
+              <text x="0" y="34" text-anchor="middle" fill="#690005" font-family="Lato, sans-serif" font-size="11" font-weight="700">Private Hosp X (FAIL)</text>
+              <circle r="12" fill="#FFFFFF" stroke="#dc2626" stroke-width="2.5"></circle>
+              <path d="M -4 -4 L 4 4 M 4 -4 L -4 4" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round"></path>
+            </g>
+
+            <!-- Locked Destination: RGGGH -->
+            <g transform="translate(808, 258)">
+              <rect x="-56" y="-44" width="112" height="26" rx="6" fill="#0f4c5c"></rect>
+              <text x="0" y="-27" text-anchor="middle" fill="#FFFFFF" font-family="Archivo, sans-serif" font-size="12" font-weight="700">RGGGH (LOCKED)</text>
+              <circle r="16" fill="#FFFFFF" stroke="#16a34a" stroke-width="3.5"></circle>
+              <path d="M -6 0 H 6 M 0 -6 V 6" stroke="#16a34a" stroke-width="3.5" stroke-linecap="round"></path>
+            </g>
+
+            <!-- Live Ambulance 108-TN01 -->
+            <g id="ambulance-marker" transform="translate(340, 172)">
+              <circle r="20" fill="#0f4c5c" fill-opacity="0.16"></circle>
+              <circle r="13" fill="#0f4c5c" stroke="#FFFFFF" stroke-width="2.5"></circle>
+              <text x="0" y="4" text-anchor="middle" fill="#FFFFFF" font-family="Spline Sans Mono, monospace" font-size="9" font-weight="700">A1</text>
+              <rect x="-42" y="18" width="84" height="20" rx="6" fill="#151D20"></rect>
+              <text x="0" y="32" text-anchor="middle" fill="#FFFFFF" font-family="Spline Sans Mono, monospace" font-size="10" font-weight="600">108-TN01</text>
+            </g>
+          </svg>
+
+          <!-- Floating Map Corridor Status Pill -->
+          <div class="absolute top-gutter-md left-gutter-md z-10 bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-gutter-md py-gutter-sm flex items-center gap-gutter-sm shadow-sm">
+            <span class="material-symbols-outlined text-corridor-green text-headline-sm" aria-hidden="true">route</span>
+            <div class="flex flex-col">
+              <span id="junction-title" class="font-title text-body-sm text-light-on-surface" data-design-text-token="body-sm">Corridor: 4/4 Signals Green</span>
+              <span id="junction-sub" class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">EVR Periyar Salai → RGGGH Trauma Bay 2</span>
+            </div>
+          </div>
+
+          <!-- Floating Map Zoom Controls -->
+          <div class="absolute bottom-gutter-md right-gutter-md z-10 flex flex-col gap-gutter-xs">
+            <button id="btn-zoom-in" type="button" aria-label="Zoom in map" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">add</span>
+            </button>
+            <button id="btn-zoom-out" type="button" aria-label="Zoom out map" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">remove</span>
+            </button>
+            <button id="btn-recenter" type="button" aria-label="Recenter map" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">my_location</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- COMPACT REROUTE ALERT FEED TIMELINE STRIP -->
+        <section aria-label="Reroute Alert Feed" class="bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-lg py-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-alert-amber text-headline-sm" aria-hidden="true">alt_route</span>
+              <h2 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Reroute Alert Feed</h2>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-alert-amber-container text-on-alert-amber-container font-mono text-mono-sm tabular-nums">
+                <span data-design-text-token="mono-sm">2 Reroutes</span>
+              </span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">Hysteresis: 45s Lock</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+            <div class="p-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span class="font-label text-label-sm text-alert-amber-text" data-design-text-token="label-sm">HYSTERESIS HOLD</span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant" data-design-text-token="mono-sm">07:03:18</span>
+              </div>
+              <p class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Held RGGGH lock at Dasaprakash Jct (45s anti-oscillation window).</p>
+            </div>
+            <div class="p-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span class="font-label text-label-sm text-critical-red" data-design-text-token="label-sm">CANDIDATE BYPASSED</span>
+                <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant" data-design-text-token="mono-sm">07:01:04</span>
+              </div>
+              <p class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Private Hospital X rejected: CMCHIS not empanelled.</p>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- RIGHT COLUMN (32%): Selected Hospital & Match Explanation Panel -->
+      <aside class="flex flex-col justify-between gap-gutter-md p-gutter-md bg-light-surface" aria-label="Selected Hospital and Match Explanation">
+        <div class="flex flex-col gap-gutter-md">
+
+          <!-- 1. HOSPITAL RESOURCE CARD -->
+          <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-md flex flex-col gap-gutter-md">
+            <header class="flex items-start justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center gap-gutter-xs">
+                  <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">RGGGH • Trauma ER</h2>
+                </div>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Rajiv Gandhi Govt General Hospital</span>
+              </div>
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-corridor-green-container text-on-corridor-green-container font-mono text-mono-sm tabular-nums shrink-0">
+                <span data-design-text-token="mono-sm">TTL: 12s</span>
+              </span>
+            </header>
+
+            <!-- Resource Metrics Grid -->
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <div class="p-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant block" data-design-text-token="label-sm">ICU Beds</span>
+                <span class="font-headline text-title-md tabular-nums text-corridor-green-text" data-design-text-token="title-md">4 / 12 Free</span>
+              </div>
+              <div class="p-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant block" data-design-text-token="label-sm">Blood Stock</span>
+                <span class="font-headline text-title-md tabular-nums text-light-on-surface" data-design-text-token="title-md">O-Neg: 4u</span>
+              </div>
+              <div class="col-span-2 p-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-xs">
+                  <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">HX711 Oxygen % Gauge</span>
+                  <span class="font-mono text-mono-sm tabular-nums text-corridor-green-text" data-design-text-token="mono-sm">86% • READY</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-light-surface-container overflow-hidden">
+                  <div class="h-full bg-corridor-green rounded-full w-5/6"></div>
+                </div>
+              </div>
+              <div class="col-span-2 p-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant flex items-center justify-between gap-gutter-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Specialist</span>
+                <span class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Trauma &amp; Neuro On-Call</span>
+              </div>
+            </div>
+
+            <!-- Staff Confirm Toggle + Insurance T&C Expandable -->
+            <div class="flex flex-col gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span id="staff-confirm-label" class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Staff Confirm</span>
+                <button id="staff-confirm-toggle" type="button" role="switch" aria-checked="true" aria-labelledby="staff-confirm-label" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full bg-corridor-green transition-colors duration-state-change ease-state-change">
+                  <span id="staff-confirm-knob" class="pointer-events-none inline-block h-4 w-4 translate-x-6 rounded-full bg-light-surface-container-lowest transition-transform duration-state-change ease-state-change"></span>
+                </button>
+              </div>
+
+              <!-- Insurance T&C Expandable Card -->
+              <div class="rounded-sm bg-corridor-green-container border border-corridor-green p-gutter-sm flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-xs">
+                  <span class="font-label text-label-sm text-on-corridor-green-container" data-design-text-token="label-sm">CMCHIS: 24x7 Cashless Trauma/ICU</span>
+                  <button id="toggle-tc-btn" type="button" aria-expanded="false" class="font-label text-label-sm underline text-on-corridor-green-container shrink-0">
+                    <span data-design-text-token="label-sm">View T&amp;C</span>
+                  </button>
+                </div>
+                <p id="tc-details" hidden class="font-body text-body-sm text-on-corridor-green-container pt-gutter-xs border-t border-corridor-green">
+                  Zero-deposit trauma stabilization covered under CMCHIS Golden Hour package; Hold ID serves as pre-auth token.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. 5-CONSTRAINT MATCH EXPLANATION LIST -->
+          <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-md flex flex-col gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">5-Constraint Match Explanation</h2>
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-corridor-green-container text-on-corridor-green-container font-mono text-mono-sm tabular-nums">
+                <span data-design-text-token="mono-sm">Score 96/100</span>
+              </span>
+            </header>
+
+            <ul class="flex flex-col gap-gutter-xs divide-y divide-light-outline-variant">
+              <li class="pt-gutter-xs flex items-center justify-between gap-gutter-xs">
+                <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">1. ICU Bed Capacity (4 open)</span>
+                <span class="font-label text-label-sm text-corridor-green-text" data-design-text-token="label-sm">PASS</span>
+              </li>
+              <li class="pt-gutter-xs flex items-center justify-between gap-gutter-xs">
+                <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">2. HX711 O2 Level (86%)</span>
+                <span class="font-label text-label-sm text-corridor-green-text" data-design-text-token="label-sm">PASS</span>
+              </li>
+              <li class="pt-gutter-xs flex items-center justify-between gap-gutter-xs">
+                <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">3. O-Neg Blood Stock (4u)</span>
+                <span class="font-label text-label-sm text-corridor-green-text" data-design-text-token="label-sm">PASS</span>
+              </li>
+              <li class="pt-gutter-xs flex items-center justify-between gap-gutter-xs">
+                <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">4. Trauma Specialist On-Call</span>
+                <span class="font-label text-label-sm text-corridor-green-text" data-design-text-token="label-sm">PASS</span>
+              </li>
+              <li class="pt-gutter-xs flex items-center justify-between gap-gutter-xs">
+                <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">5. CMCHIS 24x7 Cashless</span>
+                <span class="font-label text-label-sm text-corridor-green-text" data-design-text-token="label-sm">PASS</span>
+              </li>
+            </ul>
+
+            <!-- Rejected Candidate Comparison -->
+            <div class="p-gutter-sm rounded-sm bg-critical-red-container border border-critical-red flex items-center justify-between gap-gutter-xs">
+              <div class="flex flex-col">
+                <span class="font-label text-label-sm text-on-critical-red-container" data-design-text-token="label-sm">Private Hospital X (Score 62/100)</span>
+                <span class="font-body text-body-sm text-on-critical-red-container" data-design-text-token="body-sm">CMCHIS not empanelled</span>
+              </div>
+              <span class="font-label text-label-sm text-on-critical-red-container shrink-0" data-design-text-token="label-sm">FAIL</span>
+            </div>
+          </section>
+
+          <!-- 3. ACTIVE BED HOLD MANAGER -->
+          <section data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Active Bed Hold Manager</h2>
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">
+                <span data-design-text-token="label-sm">Preemption: Protected</span>
+              </span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col">
+                <span class="font-mono text-mono-md tabular-nums text-light-primary" data-design-text-token="mono-md">HOLD-105 • 08:42</span>
+                <span id="hold-status-sub" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Triage 1 Priority Lock</span>
+              </div>
+              <button id="btn-release-hold" type="button" class="px-gutter-md py-gutter-xs rounded border border-critical-red bg-critical-red-container text-on-critical-red-container font-label text-label-sm hover:opacity-90">
+                <span data-design-text-token="label-sm">Manual Release</span>
+              </button>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- SUBTLE GREYED-OUT ROADMAP FOOTER -->
+        <footer class="pt-gutter-sm border-t border-light-outline-variant">
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+            Roadmap: Inter-Hospital Transfer / Live ABDM / ATCS Adapter
+          </p>
+        </footer>
+      </aside>
+
+    </div>
+
+    <!-- SLIM BOTTOM CONNECTION HEALTH FOOTER -->
+    <footer class="flex flex-wrap items-center justify-between gap-gutter-md px-gutter-lg py-gutter-xs bg-light-surface-container-lowest border-t border-light-outline-variant" aria-label="Connection Health Bar">
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Telemetry Bus:</span>
+        <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-corridor-green-container text-on-corridor-green-container font-mono text-mono-sm">
+          <span class="inline-block w-2 h-2 rounded-full bg-corridor-green" aria-hidden="true"></span>
+          <span data-design-text-token="mono-sm">Mosquitto MQTT: CONNECTED</span>
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-corridor-green-container text-on-corridor-green-container font-mono text-mono-sm">
+          <span class="inline-block w-2 h-2 rounded-full bg-corridor-green" aria-hidden="true"></span>
+          <span data-design-text-token="mono-sm">ESP32 Node 1: ONLINE</span>
+        </span>
+        <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-corridor-green-container text-on-corridor-green-container font-mono text-mono-sm">
+          <span class="inline-block w-2 h-2 rounded-full bg-corridor-green" aria-hidden="true"></span>
+          <span data-design-text-token="mono-sm">ESP32 Node 2: ONLINE</span>
+        </span>
+        <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-critical-red-container text-on-critical-red-container font-mono text-mono-sm">
+          <span class="inline-block w-2 h-2 rounded-full bg-critical-red" aria-hidden="true"></span>
+          <span data-design-text-token="mono-sm">ESP32 Node 3: OFFLINE</span>
+        </span>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      // Top Nav Tabs
+      document.querySelectorAll('[data-nav-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-nav-tab]').forEach((b) => {
+            b.removeAttribute('aria-current');
+            b.classList.remove('bg-light-primary', 'text-light-on-primary');
+            b.classList.add('text-light-on-surface-variant');
+          });
+          btn.setAttribute('aria-current', 'page');
+          btn.classList.add('bg-light-primary', 'text-light-on-primary');
+          btn.classList.remove('text-light-on-surface-variant');
+        });
+      });
+
+      // Language Toggle (EN / Tamil)
+      const langEn = document.getElementById('lang-en');
+      const langTa = document.getElementById('lang-ta');
+      const headingActiveCases = document.getElementById('heading-active-cases');
+
+      langEn.addEventListener('click', () => {
+        langEn.setAttribute('aria-pressed', 'true');
+        langTa.setAttribute('aria-pressed', 'false');
+        langEn.classList.add('bg-light-surface-container-lowest', 'text-light-primary');
+        langTa.classList.remove('bg-light-surface-container-lowest', 'text-light-primary');
+        headingActiveCases.textContent = 'Active Cases';
+      });
+
+      langTa.addEventListener('click', () => {
+        langTa.setAttribute('aria-pressed', 'true');
+        langEn.setAttribute('aria-pressed', 'false');
+        langTa.classList.add('bg-light-surface-container-lowest', 'text-light-primary');
+        langEn.classList.remove('bg-light-surface-container-lowest', 'text-light-primary');
+        headingActiveCases.textContent = 'செயலில் உள்ள வழக்குகள்';
+      });
+
+      // Role Switcher
+      const roleCmd = document.getElementById('role-command');
+      const roleStaff = document.getElementById('role-staff');
+      function setRole(activeBtn, inactiveBtn) {
+        activeBtn.setAttribute('aria-pressed', 'true');
+        inactiveBtn.setAttribute('aria-pressed', 'false');
+        activeBtn.classList.add('bg-light-primary', 'text-light-on-primary');
+        activeBtn.classList.remove('text-light-on-surface-variant');
+        inactiveBtn.classList.remove('bg-light-primary', 'text-light-on-primary');
+        inactiveBtn.classList.add('text-light-on-surface-variant');
+      }
+      roleCmd.addEventListener('click', () => setRole(roleCmd, roleStaff));
+      roleStaff.addEventListener('click', () => setRole(roleStaff, roleCmd));
+
+      // Demo Mode (SIMULATED) Toggle
+      const demoBtn = document.getElementById('demo-mode-btn');
+      const ambMarker = document.getElementById('ambulance-marker');
+      const a1Timer = document.getElementById('a1-timer');
+      let demoRunning = false;
+      let demoInterval = null;
+      let secondsLeft = 522; // 08:42
+      let stepIdx = 0;
+      const points = [[340, 172], [460, 172], [580, 172], [706, 172], [706, 215], [706, 258], [760, 258]];
+
+      demoBtn.addEventListener('click', () => {
+        demoRunning = !demoRunning;
+        demoBtn.setAttribute('aria-pressed', demoRunning ? 'true' : 'false');
+        if (demoRunning) {
+          demoBtn.classList.remove('bg-alert-amber-container', 'text-on-alert-amber-container');
+          demoBtn.classList.add('bg-alert-amber', 'text-light-on-primary');
+          demoInterval = setInterval(() => {
+            stepIdx = (stepIdx + 1) % points.length;
+            ambMarker.setAttribute('transform', 'translate(' + points[stepIdx][0] + ', ' + points[stepIdx][1] + ')');
+            if (secondsLeft > 60) secondsLeft -= 1;
+            const mm = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
+            const ss = String(secondsLeft % 60).padStart(2, '0');
+            a1Timer.textContent = mm + ':' + ss;
+          }, 1500);
+        } else {
+          demoBtn.classList.add('bg-alert-amber-container', 'text-on-alert-amber-container');
+          demoBtn.classList.remove('bg-alert-amber', 'text-light-on-primary');
+          clearInterval(demoInterval);
+        }
+      });
+
+      // Staff Confirm Toggle
+      const staffToggle = document.getElementById('staff-confirm-toggle');
+      const staffKnob = document.getElementById('staff-confirm-knob');
+      staffToggle.addEventListener('click', () => {
+        const checked = staffToggle.getAttribute('aria-checked') === 'true';
+        const next = !checked;
+        staffToggle.setAttribute('aria-checked', next ? 'true' : 'false');
+        if (next) {
+          staffToggle.classList.add('bg-corridor-green');
+          staffToggle.classList.remove('bg-light-surface-container');
+          staffKnob.classList.add('translate-x-6');
+          staffKnob.classList.remove('translate-x-1');
+        } else {
+          staffToggle.classList.remove('bg-corridor-green');
+          staffToggle.classList.add('bg-light-surface-container');
+          staffKnob.classList.remove('translate-x-6');
+          staffKnob.classList.add('translate-x-1');
+        }
+      });
+
+      // Insurance T&C Expandable
+      const tcBtn = document.getElementById('toggle-tc-btn');
+      const tcDetails = document.getElementById('tc-details');
+      tcBtn.addEventListener('click', () => {
+        const expanded = tcBtn.getAttribute('aria-expanded') === 'true';
+        tcBtn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+        tcDetails.hidden = expanded;
+      });
+
+      // Manual Release Hold
+      const releaseBtn = document.getElementById('btn-release-hold');
+      const holdSub = document.getElementById('hold-status-sub');
+      releaseBtn.addEventListener('click', () => {
+        holdSub.textContent = 'Hold Released Manually';
+        releaseBtn.disabled = true;
+        releaseBtn.classList.add('opacity-50');
+      });
+
+      // Map Controls
+      const mapSvg = document.getElementById('city-map-svg');
+      const junctionTitle = document.getElementById('junction-title');
+      const junctionSub = document.getElementById('junction-sub');
+      let scale = 1;
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        scale = Math.min(1.35, scale + 0.15);
+        mapSvg.style.transform = 'scale(' + scale + ')';
+      });
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        scale = Math.max(1, scale - 0.15);
+        mapSvg.style.transform = 'scale(' + scale + ')';
+      });
+      document.getElementById('btn-recenter').addEventListener('click', () => {
+        scale = 1;
+        mapSvg.style.transform = 'scale(1)';
+        junctionTitle.textContent = 'Corridor: 4/4 Signals Green';
+        junctionSub.textContent = 'EVR Periyar Salai → RGGGH Trauma Bay 2';
+      });
+      document.querySelectorAll('#map-junctions g').forEach((g) => {
+        g.addEventListener('click', () => {
+          junctionTitle.textContent = g.getAttribute('data-junction');
+          junctionSub.textContent = 'Signal Priority: GREEN • 45s Hysteresis';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

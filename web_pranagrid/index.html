@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PranaGrid — 108 ER &amp; Command Dashboard</title>
+
+  <!-- Offline Leaflet CSS -->
+  <link rel="stylesheet" href="leaflet/leaflet.css" />
+
+  <!-- Tailwind CSS with Stitch Design Tokens -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'deep-teal': '#0f4c5c',
+            'alert-amber': '#d97706',
+            'alert-amber-text': '#904D00',
+            'alert-amber-container': '#FFEDE3',
+            'on-alert-amber-container': '#2F1500',
+            'corridor-green': '#16a34a',
+            'corridor-green-text': '#006E2D',
+            'corridor-green-container': '#C5FFC8',
+            'on-corridor-green-container': '#002109',
+            'critical-red': '#dc2626',
+            'critical-red-container': '#FFEDEA',
+            'on-critical-red-container': '#690005',
+            'light-primary': '#0f4c5c',
+            'light-on-primary': '#FFFFFF',
+            'light-primary-container': '#DCF5FF',
+            'light-on-primary-container': '#001F28',
+            'light-surface': '#f3f8f9',
+            'light-on-surface': '#151D20',
+            'light-surface-container-lowest': '#FFFFFF',
+            'light-surface-container-low': '#EAF2F6',
+            'light-surface-container': '#DCE4E7',
+            'light-on-surface-variant': '#40484B',
+            'light-outline-variant': '#C0C8CB',
+          },
+          borderRadius: {
+            'sm': '6px',
+            'DEFAULT': '8px',
+            'md': '12px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '12px',
+            'gutter-lg': '16px',
+            'gutter-xl': '24px',
+          },
+          fontFamily: {
+            'headline': ['"Archivo"', 'system-ui', 'sans-serif'],
+            'title': ['"Lato"', 'system-ui', 'sans-serif'],
+            'body': ['"Lato"', 'system-ui', 'sans-serif'],
+            'label': ['"Lato"', 'system-ui', 'sans-serif'],
+            'mono': ['"Spline Sans Mono"', 'ui-monospace', 'monospace'],
+          },
+          fontSize: {
+            'display-md': ['36px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-sm': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+            'title-md': ['15px', { lineHeight: '20px', fontWeight: '700' }],
+            'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+            'body-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', fontWeight: '700' }],
+            'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '700' }],
+            'mono-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+            'mono-sm': ['11px', { lineHeight: '16px', fontWeight: '500' }],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    [hidden] { display: none !important; }
+    .leaflet-container {
+      background: #f3f8f9;
+      font-family: "Lato", system-ui, sans-serif;
+    }
+    .prana-tooltip {
+      background: #151D20;
+      color: #FFFFFF;
+      border: 1px solid #0f4c5c;
+      border-radius: 6px;
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      padding: 2px 6px;
+    }
+    .prana-div-icon {
+      background: transparent;
+      border: none;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="flex flex-col min-h-screen w-full">
+
+    <!-- CLEAN TOP BAR: Brand, 3 Tabs, Hospital Selector, Demo Mode -->
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md px-gutter-lg py-gutter-sm bg-light-surface-container-lowest border-b border-light-outline-variant">
+      <div class="flex flex-wrap items-center gap-gutter-lg">
+        <!-- Brand Logo (Inline SVG Hospital Cross) -->
+        <div class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-primary text-light-on-primary shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 6v12M6 12h12"/>
+              <rect x="3" y="3" width="18" height="18" rx="3"/>
+            </svg>
+          </span>
+          <div class="flex flex-col">
+            <span class="font-headline text-headline-sm text-light-on-surface leading-none">PranaGrid</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant">108 ER &amp; Dispatch</span>
+          </div>
+        </div>
+
+        <!-- 3 Navigation Tabs (ER Pre-Arrival is DEFAULT) -->
+        <nav aria-label="Primary Navigation" class="flex flex-wrap items-center gap-gutter-xs">
+          <button type="button" data-nav-tab="prearrival" aria-current="page" class="px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors">
+            ER Pre-Arrival
+          </button>
+          <button type="button" data-nav-tab="map" class="px-gutter-md py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors">
+            Command Map
+          </button>
+          <button type="button" data-nav-tab="blood" class="px-gutter-md py-gutter-xs rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors">
+            Replenishment
+          </button>
+        </nav>
+      </div>
+
+      <!-- Right Header Controls: Hospital Selector & Demo Mode -->
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface">
+          <!-- Inline SVG Hospital Icon -->
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0f4c5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/>
+          </svg>
+          <label for="hospital-selector" class="sr-only">Select Hospital</label>
+          <select id="hospital-selector" class="border-0 bg-transparent font-label text-label-sm text-light-on-surface py-0 pl-1 pr-6 focus:ring-0">
+            <option value="RGGGH">RGGGH (Park Town)</option>
+            <option value="ROYAPETTAH">Royapettah GH</option>
+            <option value="KMC">Kilpauk MC</option>
+            <option value="PRIV_X">Private Hosp X</option>
+          </select>
+        </div>
+
+        <span id="top-corridor-badge" role="status" class="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-corridor-green-container text-on-corridor-green-container font-mono text-mono-sm">
+          <span class="inline-block w-2 h-2 rounded-full bg-corridor-green"></span>
+          <span id="status-bar-text">HOLD-105 | RGGGH | ACTIVE</span>
+        </span>
+
+        <!-- Demo Mode Controls -->
+        <div class="inline-flex items-center rounded border border-alert-amber bg-alert-amber-container p-gutter-xs gap-gutter-xs">
+          <button id="demo-play-btn" type="button" class="px-gutter-sm py-gutter-xs rounded-sm bg-alert-amber text-white font-label text-label-sm hover:opacity-90">Play Demo</button>
+          <button id="demo-pause-btn" type="button" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest text-on-alert-amber-container font-label text-label-sm hover:bg-light-surface">Pause</button>
+          <button id="demo-reset-btn" type="button" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest text-on-alert-amber-container font-label text-label-sm hover:bg-light-surface">Reset</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- VISIBLE SIMULATED BANNER (Shown when Demo Mode is active) -->
+    <div id="simulated-banner" hidden class="flex flex-wrap items-center justify-between gap-gutter-md px-gutter-lg py-gutter-xs bg-alert-amber text-white font-label text-label-lg">
+      <div class="flex items-center gap-gutter-sm">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        <span>SIMULATED — Demo Mode Replay Active (Guindy → RGGGH → O2 Drop Hysteresis Reroute)</span>
+      </div>
+      <span id="demo-phase-badge" class="font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded bg-black/20">PHASE: IDLE</span>
+    </div>
+
+    <!-- ==================== VIEW 1 (DEFAULT HOME): ER PRE-ARRIVAL ==================== -->
+    <section id="view-prearrival" data-tab-panel="prearrival" class="flex-1 grid grid-cols-1 lg:grid-cols-[24fr_76fr] w-full">
+
+      <!-- Left: Compact Active Cases Switcher -->
+      <aside class="flex flex-col gap-gutter-md p-gutter-lg bg-light-surface border-r border-light-outline-variant" aria-label="Incoming Cases Switcher">
+        <div class="flex items-center justify-between">
+          <h1 class="font-headline text-title-md text-light-on-surface">Incoming Cases</h1>
+          <span id="er-live-count" class="px-gutter-sm py-gutter-xs rounded-full bg-light-primary-container text-light-on-primary-container font-mono text-mono-sm">3 LIVE</span>
+        </div>
+        <div id="er-cases-switcher" class="flex flex-col gap-gutter-sm"></div>
+      </aside>
+
+      <!-- Main: Clean, Hospital-Staff-First Pre-Arrival Cards -->
+      <main class="p-gutter-xl flex flex-col gap-gutter-lg max-w-6xl w-full">
+        <!-- Cross-Match Warning for UNKNOWN Blood -->
+        <div id="unknown-blood-banner" hidden class="p-gutter-md rounded border border-alert-amber bg-alert-amber-container text-on-alert-amber-container flex items-center gap-gutter-sm">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+          </svg>
+          <span class="font-label text-label-lg">BLOOD GROUP UNKNOWN — Cross-match on arrival required (never assumed O-Negative).</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+
+          <!-- Card 1: Incoming Summary Card -->
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-xl flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-primary-container text-light-on-primary-container">
+                  <!-- Ambulance SVG -->
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M10 10H6M8 8v4M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/>
+                    <path d="M19 18h2a1 1 0 0 0 1-1v-3.28a1 1 0 0 0-.684-.948l-1.923-.641a1 1 0 0 1-.578-.502l-1.539-3.076A1 1 0 0 0 16.382 8H14"/>
+                    <circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>
+                  </svg>
+                </span>
+                <div>
+                  <h2 id="er-summary-title" class="font-headline text-headline-sm text-light-on-surface">Case A1 • 108-TN01</h2>
+                  <p id="er-summary-dest" class="font-body text-body-sm text-light-on-surface-variant">Destination: RGGGH</p>
+                </div>
+              </div>
+              <span id="er-triage-badge" class="px-gutter-md py-gutter-xs rounded-full bg-critical-red-container text-on-critical-red-container font-label text-label-sm">Triage 1</span>
+            </div>
+
+            <div class="flex items-baseline justify-between gap-gutter-md pt-gutter-sm border-t border-light-outline-variant">
+              <div>
+                <span class="font-label text-label-sm uppercase text-light-on-surface-variant block">Estimated Arrival</span>
+                <p id="er-eta-value" class="font-headline text-display-md tabular-nums text-light-primary">14 min</p>
+              </div>
+              <div class="text-right">
+                <span class="font-label text-label-sm uppercase text-light-on-surface-variant block">Bed Hold</span>
+                <p id="er-hold-countdown" class="font-mono text-headline-sm tabular-nums text-light-on-surface">HOLD-105 • 08:42</p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between p-gutter-md rounded bg-light-surface border border-light-outline-variant">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Patient Blood Group</span>
+              <span id="er-blood-group" class="font-mono text-mono-md font-bold text-light-on-surface">O-Neg</span>
+            </div>
+          </article>
+
+          <!-- Card 2: Indicative Vitals Card (MAX30102) -->
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-xl flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-headline text-headline-sm text-light-on-surface">Patient Vitals (MAX30102)</h2>
+              <span class="px-gutter-sm py-gutter-xs rounded-full bg-alert-amber-container text-on-alert-amber-container font-label text-label-sm">Indicative Only — Not Diagnostic</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-gutter-md">
+              <div class="p-gutter-lg rounded bg-light-surface border border-light-outline-variant">
+                <span class="font-label text-label-sm uppercase text-light-on-surface-variant block">Heart Rate</span>
+                <p id="er-hr-value" class="font-headline text-display-md tabular-nums text-light-on-surface mt-1">124</p>
+                <span class="font-body text-body-sm text-light-on-surface-variant">bpm</span>
+              </div>
+              <div class="p-gutter-lg rounded bg-light-surface border border-light-outline-variant">
+                <span class="font-label text-label-sm uppercase text-light-on-surface-variant block">SpO2</span>
+                <p id="er-spo2-value" class="font-headline text-display-md tabular-nums text-critical-red mt-1">88%</p>
+                <span class="font-body text-body-sm text-light-on-surface-variant">Oxygen Saturation</span>
+              </div>
+            </div>
+
+            <p class="font-body text-body-sm text-light-on-surface-variant">
+              Live optical pulse-oximetry telemetry from ambulance Node 1. Confirm clinically on ER arrival.
+            </p>
+          </article>
+
+          <!-- Card 3: Bed & Blood Confirmation Card -->
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-xl flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f4c5c" stroke-width="2" aria-hidden="true">
+                  <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/>
+                </svg>
+                <h2 class="font-headline text-headline-sm text-light-on-surface">Bed &amp; Blood Readiness</h2>
+              </div>
+              <span id="er-mismatch-badge" hidden class="px-gutter-sm py-gutter-xs rounded-full bg-critical-red-container text-on-critical-red-container font-label text-label-sm">HC-SR04 SENSOR MISMATCH</span>
+            </div>
+
+            <div class="p-gutter-md rounded bg-light-surface border border-light-outline-variant flex items-center justify-between">
+              <div>
+                <span class="font-label text-label-sm text-light-on-surface-variant block">HC-SR04 Bed Proxy / Staff Count</span>
+                <span id="er-bed-status-text" class="font-mono text-mono-md text-light-on-surface">4 Sensor / 4 Staff Free</span>
+              </div>
+              <span id="er-ttl-badge" class="px-gutter-sm py-gutter-xs rounded-full bg-corridor-green-container text-on-corridor-green-container font-mono text-mono-sm">TTL Fresh</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <button id="btn-confirm-bed" type="button" class="min-h-[48px] flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span id="status-bed">Confirm Bed Ready</span>
+              </button>
+              <button id="btn-confirm-blood" type="button" class="min-h-[48px] flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded border border-light-primary bg-light-surface-container-lowest text-light-primary font-label text-label-lg hover:bg-light-primary-container">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                <span id="status-blood">Confirm Blood Ready</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Card 4: Insurance Scheme Verification & Approval Card -->
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-xl flex flex-col justify-between gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <!-- Shield / Check SVG -->
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f4c5c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path d="M9 12l2 2 4-4"/>
+                </svg>
+                <h2 class="font-headline text-headline-sm text-light-on-surface">Insurance Scheme Approval</h2>
+              </div>
+              <div class="flex items-center gap-gutter-xs">
+                <span id="scheme-source-badge" class="px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant font-mono text-mono-sm">local_fallback</span>
+                <span id="scheme-approval-badge" class="px-gutter-sm py-gutter-xs rounded-full bg-alert-amber-container text-on-alert-amber-container font-label text-label-sm">PENDING</span>
+              </div>
+            </div>
+
+            <div class="p-gutter-md rounded bg-light-surface border border-light-outline-variant flex items-center justify-between gap-gutter-sm">
+              <div>
+                <span id="scheme-name-label" class="font-title text-title-md text-light-on-surface block">CMCHIS</span>
+                <span id="scheme-empanel-label" class="font-body text-body-sm text-corridor-green-text">Hospital Empanelled • Cashless Trauma/ICU</span>
+              </div>
+              <button id="toggle-scheme-tc" type="button" aria-expanded="false" class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-white font-label text-label-sm text-light-primary hover:bg-light-surface-container-low">
+                Terms &amp; Checklist
+              </button>
+            </div>
+
+            <!-- Expandable Hospital Terms & Conditions Checklist -->
+            <div id="scheme-tc-drawer" hidden class="p-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-xs text-body-sm">
+              <p id="scheme-ref-notice" class="font-label text-label-sm text-alert-amber-text">Reference summary — verify terms with hospital helpdesk</p>
+              <p id="scheme-preauth-text" class="text-light-on-surface"></p>
+              <ul id="scheme-checklist-ul" class="space-y-1 text-light-on-surface-variant pl-1"></ul>
+              <a id="scheme-source-link" href="#" target="_blank" rel="noopener noreferrer" class="font-mono text-mono-sm text-light-primary underline w-fit mt-1">Official Reference Link ↗</a>
+            </div>
+
+            <div class="grid grid-cols-2 gap-gutter-md">
+              <button id="btn-approve-scheme" type="button" class="min-h-[44px] flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-corridor-green text-white font-label text-label-lg hover:opacity-90">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Approve Scheme</span>
+              </button>
+              <button id="btn-flag-scheme" type="button" class="min-h-[44px] flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-alert-amber bg-alert-amber-container text-on-alert-amber-container font-label text-label-lg hover:opacity-90">
+                <span>Flag / Hold</span>
+              </button>
+            </div>
+          </article>
+
+        </div>
+      </main>
+    </section>
+
+    <!-- ==================== VIEW 2: COMMAND MAP (3-Column) ==================== -->
+    <section id="view-map" data-tab-panel="map" hidden class="flex-1 grid grid-cols-1 lg:grid-cols-[22fr_46fr_32fr] w-full">
+
+      <!-- LEFT COLUMN (22%): Active Cases & Quick Dispatch -->
+      <aside class="flex flex-col gap-gutter-md p-gutter-md bg-light-surface border-r border-light-outline-variant" aria-label="Active Cases">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-headline text-title-md text-light-on-surface">Active Cases</h2>
+          <span id="live-cases-count" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-primary-container text-light-on-primary-container font-mono text-mono-sm tabular-nums">3 LIVE</span>
+        </div>
+
+        <div class="px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-mono text-mono-sm tabular-nums">
+          <span id="selected-case-banner">A1 (Triage 1) • RGGGH • HOLD-105</span>
+        </div>
+
+        <div id="active-cases-list" class="flex flex-col gap-gutter-sm"></div>
+
+        <div class="mt-auto pt-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-sm">
+          <button id="btn-dispatch-unknown" type="button" class="min-h-[40px] w-full flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:opacity-90">
+            <span>Dispatch Case (Blood: UNKNOWN)</span>
+          </button>
+          <button id="btn-road-blocked" type="button" class="min-h-[40px] w-full flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-critical-red bg-critical-red-container text-on-critical-red-container font-label text-label-sm hover:opacity-90">
+            <span>Driver: Road Blocked (Reroute)</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- CENTER COLUMN (46%): Interactive Leaflet Map + Reroute Alert Timeline -->
+      <main class="flex flex-col bg-light-surface border-r border-light-outline-variant overflow-hidden">
+        <div class="relative flex-1 w-full min-h-[480px]">
+          <div id="map" class="w-full h-full min-h-[480px] z-0"></div>
+
+          <div class="absolute top-gutter-md left-gutter-md z-[400] bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-gutter-md py-gutter-sm flex items-center gap-gutter-sm shadow-sm pointer-events-none">
+            <!-- Traffic Signal SVG -->
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" aria-hidden="true">
+              <rect x="6" y="2" width="12" height="20" rx="3"/><circle cx="12" cy="7" r="1.5" fill="#dc2626"/><circle cx="12" cy="12" r="1.5" fill="#d97706"/><circle cx="12" cy="17" r="1.5" fill="#16a34a"/>
+            </svg>
+            <div class="flex flex-col">
+              <span id="junction-title" class="font-title text-body-sm text-light-on-surface">Corridor: 4/4 Signals Green</span>
+              <span id="junction-sub" class="font-mono text-mono-sm text-light-on-surface-variant">Guindy → Anna Salai → RGGGH Gate 2</span>
+            </div>
+          </div>
+
+          <div class="absolute bottom-gutter-md left-gutter-md z-[400] bg-light-surface-container-lowest border border-light-outline-variant rounded-md px-gutter-md py-gutter-xs flex flex-wrap items-center gap-gutter-md shadow-sm pointer-events-none">
+            <span class="inline-flex items-center gap-1 font-body text-body-sm"><span class="w-3 h-3 rounded-full bg-corridor-green inline-block"></span> Ready Hospital</span>
+            <span class="inline-flex items-center gap-1 font-body text-body-sm"><span class="w-3 h-3 rounded-full bg-critical-red inline-block"></span> Full / Bypassed</span>
+            <span class="inline-flex items-center gap-1 font-body text-body-sm"><span class="w-3 h-3 rounded-full bg-light-primary inline-block"></span> 108 Ambulance</span>
+          </div>
+        </div>
+
+        <section aria-label="Reroute Alert Feed" class="bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-lg py-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <h2 class="font-title text-title-md text-light-on-surface">Reroute Alert Feed</h2>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant">Hysteresis: 45s Lock</span>
+          </div>
+          <div id="reroute-timeline-strip" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm"></div>
+        </section>
+      </main>
+
+      <!-- RIGHT COLUMN (32%): Hospital Resource Card + 5-Constraint Match Explanation -->
+      <aside class="flex flex-col gap-gutter-md p-gutter-md bg-light-surface" aria-label="Selected Hospital and Match Explanation">
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-md flex flex-col gap-gutter-md">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 id="hosp-card-title" class="font-headline text-headline-sm text-light-on-surface">RGGGH • Trauma ER</h2>
+              <span id="hosp-card-subtitle" class="font-body text-body-sm text-light-on-surface-variant">Rajiv Gandhi Govt General Hospital</span>
+            </div>
+            <div class="flex flex-col items-end gap-1">
+              <span id="hosp-ttl-badge" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-corridor-green-container text-on-corridor-green-container font-mono text-mono-sm tabular-nums">TTL: 15s</span>
+              <span id="hosp-mismatch-badge" hidden class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-critical-red-container text-on-critical-red-container font-label text-label-sm">SENSOR MISMATCH</span>
+            </div>
+          </header>
+
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <div class="p-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant">
+              <span class="font-label text-label-sm text-light-on-surface-variant block">HC-SR04 Proxy / Staff</span>
+              <span id="hosp-icu-metric" class="font-headline text-title-md tabular-nums text-corridor-green-text">4 / 12 Free</span>
+            </div>
+            <div class="p-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant">
+              <span class="font-label text-label-sm text-light-on-surface-variant block">Blood Stock</span>
+              <span id="hosp-blood-metric" class="font-headline text-title-md tabular-nums text-light-on-surface">O-Neg: 4u</span>
+            </div>
+            <div class="col-span-2 p-gutter-sm rounded-sm bg-light-surface border border-light-outline-variant flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant">HX711 Oxygen % Gauge</span>
+                <span id="hosp-o2-label" class="font-mono text-mono-sm tabular-nums text-corridor-green-text">86% • READY</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-light-surface-container overflow-hidden">
+                <div id="hosp-o2-bar" class="h-full bg-corridor-green rounded-full" style="width: 86%"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-md flex flex-col gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h2 class="font-title text-title-md text-light-on-surface">5-Constraint Match Explanation</h2>
+            <span id="match-score-badge" class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-corridor-green-container text-on-corridor-green-container font-mono text-mono-sm tabular-nums">Score 92/100</span>
+          </header>
+          <ul id="match-constraints-list" class="flex flex-col gap-gutter-xs divide-y divide-light-outline-variant"></ul>
+          <div id="match-rejected-box" class="p-gutter-sm rounded-sm bg-critical-red-container border border-critical-red flex items-center justify-between gap-gutter-xs"></div>
+        </section>
+
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <h2 class="font-title text-title-md text-light-on-surface">Active Bed Hold</h2>
+            <span id="hold-countdown-text" class="font-mono text-mono-md text-light-primary">HOLD-105 • 08:42</span>
+          </div>
+          <button id="btn-release-hold" type="button" class="min-h-[40px] w-full px-gutter-md py-gutter-xs rounded border border-critical-red bg-critical-red-container text-on-critical-red-container font-label text-label-sm hover:opacity-90">Manual Release Hold</button>
+        </section>
+      </aside>
+    </section>
+
+    <!-- ==================== VIEW 3: REPLENISHMENT (Editable Blood Stock + Aggregate Counts) ==================== -->
+    <section id="view-blood" data-tab-panel="blood" hidden class="flex-1 grid grid-cols-1 lg:grid-cols-[62fr_38fr] gap-gutter-lg p-gutter-lg w-full">
+      <div class="flex flex-col gap-gutter-lg">
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <!-- Blood Center / Drop SVG -->
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-critical-red-container text-critical-red shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+              </svg>
+            </span>
+            <div class="flex flex-col">
+              <h1 class="font-headline text-headline-lg text-light-on-surface">Replenishment — <span id="blood-hosp-title">RGGGH</span></h1>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Click Edit on any blood group to update live stock units. Threshold alerts trigger at ≤ 2 units.</p>
+            </div>
+          </div>
+          <button id="btn-blood-new-xfer" type="button" class="min-h-[40px] inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:opacity-90">
+            <span>Request Inter-Hospital XFER</span>
+          </button>
+        </section>
+
+        <!-- Editable Blood Stock Grid -->
+        <div id="blood-stock-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-gutter-md"></div>
+
+        <!-- Inter-Hospital XFER Matrix -->
+        <section class="flex-1 bg-light-surface-container-lowest border border-light-outline-variant rounded overflow-hidden flex flex-col">
+          <header class="flex items-center justify-between px-gutter-lg py-gutter-md border-b border-light-outline-variant">
+            <h2 class="font-title text-title-md text-light-on-surface">Inter-Hospital Blood Transfer (XFER) Queue</h2>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant">108 Cold-Chain Relay</span>
+          </header>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-light-surface border-b border-light-outline-variant">
+                  <th class="px-gutter-lg py-gutter-sm font-label text-label-sm text-light-on-surface-variant">XFER ID</th>
+                  <th class="px-gutter-lg py-gutter-sm font-label text-label-sm text-light-on-surface-variant">Route</th>
+                  <th class="px-gutter-lg py-gutter-sm font-label text-label-sm text-light-on-surface-variant">Component</th>
+                  <th class="px-gutter-lg py-gutter-sm font-label text-label-sm text-light-on-surface-variant">ETA</th>
+                  <th class="px-gutter-lg py-gutter-sm font-label text-label-sm text-light-on-surface-variant">Status</th>
+                </tr>
+              </thead>
+              <tbody id="xfer-table-body" class="divide-y divide-light-outline-variant"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT 38%: Aggregate Replenishment Counts ONLY -->
+      <aside class="flex flex-col gap-gutter-lg" aria-label="Aggregate Replenishment Summary">
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <div>
+              <h2 class="font-headline text-headline-sm text-light-on-surface">Aggregate Donor Alerts</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Counts only — zero donor names, IDs, or GPS stored.</p>
+            </div>
+            <span class="px-gutter-sm py-gutter-xs rounded-full bg-corridor-green-container text-on-corridor-green-container font-label text-label-sm">PII-FREE</span>
+          </header>
+
+          <div class="grid grid-cols-3 gap-gutter-sm">
+            <div class="p-gutter-md rounded bg-light-surface border border-light-outline-variant">
+              <span class="font-label text-label-sm text-light-on-surface-variant block">Below Threshold</span>
+              <span id="agg-below-count" class="font-headline text-headline-lg tabular-nums text-critical-red">2</span>
+            </div>
+            <div class="p-gutter-md rounded bg-light-surface border border-light-outline-variant">
+              <span class="font-label text-label-sm text-light-on-surface-variant block">Alerts Sent</span>
+              <span id="agg-alerts-sent" class="font-headline text-headline-lg tabular-nums text-light-primary">38</span>
+            </div>
+            <div class="p-gutter-md rounded bg-light-surface border border-light-outline-variant">
+              <span class="font-label text-label-sm text-light-on-surface-variant block">Responses</span>
+              <span id="agg-responses-count" class="font-headline text-headline-lg tabular-nums text-corridor-green-text">6</span>
+            </div>
+          </div>
+
+          <div class="p-gutter-md rounded bg-light-surface border border-light-outline-variant flex items-center justify-between">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Below-Threshold Groups</span>
+            <span id="agg-below-groups" class="font-mono text-mono-sm text-critical-red">O-Neg, AB-Neg</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="donor-group-select" class="font-label text-label-sm text-light-on-surface-variant">Blood Group</label>
+              <select id="donor-group-select" class="rounded border border-light-outline-variant bg-light-surface font-body text-body-sm px-gutter-sm py-gutter-sm">
+                <option value="O-Neg">O-Neg (Urgent)</option>
+                <option value="AB-Neg">AB-Neg</option>
+                <option value="B-Neg">B-Neg</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="donor-zone-select" class="font-label text-label-sm text-light-on-surface-variant">Coarse Zone</label>
+              <select id="donor-zone-select" class="rounded border border-light-outline-variant bg-light-surface font-body text-body-sm px-gutter-sm py-gutter-sm">
+                <option value="Anna University / Guindy">Anna University / Guindy</option>
+                <option value="Park Town / Central">Park Town / Central</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="btn-trigger-replenish" type="button" class="min-h-[44px] w-full flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded bg-critical-red text-white font-label text-label-lg hover:opacity-90">
+            <span>Trigger Replenishment Alert</span>
+          </button>
+        </section>
+
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-sm">
+          <h3 class="font-title text-title-md text-light-on-surface">Donor Eligibility Guardrails</h3>
+          <ul class="font-body text-body-sm text-light-on-surface-variant space-y-1">
+            <li>• Cooldown: 90 days (men) / 120 days (women)</li>
+            <li>• Age: 18–65 years • Screening: Hb ≥ 12.5 g/dL</li>
+            <li>• 24h pre-shift exclusion for emergency workers</li>
+            <li>• Coarse zone purged immediately post-alert</li>
+          </ul>
+        </section>
+      </aside>
+    </section>
+
+    <!-- SHARED SLIM BOTTOM CONNECTION HEALTH FOOTER -->
+    <footer class="flex flex-wrap items-center justify-between gap-gutter-md px-gutter-lg py-gutter-xs bg-light-surface-container-lowest border-t border-light-outline-variant" aria-label="Connection Health Bar">
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <span class="font-label text-label-sm text-light-on-surface-variant">Telemetry Bus:</span>
+        <span id="health-mqtt" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-alert-amber-container text-on-alert-amber-container font-mono text-mono-sm">Mosquitto MQTT: STANDBY</span>
+        <span id="health-ws" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-corridor-green-container text-on-corridor-green-container font-mono text-mono-sm">WS /ws/live: CONNECTING</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <span id="health-node1" class="px-gutter-sm py-gutter-xs rounded-full bg-corridor-green-container text-on-corridor-green-container font-mono text-mono-sm">Node 1 (Vitals): ONLINE</span>
+        <span id="health-node2" class="px-gutter-sm py-gutter-xs rounded-full bg-corridor-green-container text-on-corridor-green-container font-mono text-mono-sm">Node 2 (Beds/O2): ONLINE</span>
+        <span id="health-node3" class="px-gutter-sm py-gutter-xs rounded-full bg-alert-amber-container text-on-alert-amber-container font-mono text-mono-sm">Node 3 (Signals): STANDBY</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Offline Leaflet JS -->
+  <script src="leaflet/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
