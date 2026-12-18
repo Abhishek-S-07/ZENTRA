@@ -15,6 +15,7 @@ import 'package:mobile_flutter/pranadrive/ble_service.dart';
 import 'package:mobile_flutter/pranadrive/emergency_condition.dart';
 import 'package:mobile_flutter/pranadrive/patient_qr_payload.dart';
 import 'package:mobile_flutter/pranadrive/patient_qr_scanner.dart';
+import 'package:mobile_flutter/pranadrive/pranagrid_service.dart';
 import 'package:mobile_flutter/pranadrive/pranadrive_theme.dart';
 import 'package:mobile_flutter/pranadrive/rural_cache.dart';
 import 'package:mobile_flutter/pranadrive/route_engine.dart';
@@ -56,6 +57,9 @@ class _BleDevicePickerSheet extends StatefulWidget {
     required this.onError,
     required this.onOpenSettings,
     required this.pranaDriveLabel,
+    required this.recommendedSensorLabel,
+    required this.connectRecommendedLabel,
+    required this.connectingRecommendedLabel,
     required this.deviceIdLabel,
     required this.signalStrengthLabel,
     required this.scanFailedLabel,
@@ -89,6 +93,9 @@ class _BleDevicePickerSheet extends StatefulWidget {
   final ValueChanged<String> onError;
   final Future<void> Function() onOpenSettings;
   final String pranaDriveLabel;
+  final String recommendedSensorLabel;
+  final String connectRecommendedLabel;
+  final String connectingRecommendedLabel;
   final String deviceIdLabel;
   final String signalStrengthLabel;
   final String scanFailedLabel;
@@ -420,6 +427,40 @@ class _BleDevicePickerSheetState extends State<_BleDevicePickerSheet>
           ),
           if (_isPreparing || _isScanning)
             const LinearProgressIndicator(color: _teal, minHeight: 2),
+          if (_recommendedDevice case final recommended?
+              when recommended.id != widget.service.connectedDeviceId) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _connectingDeviceId == null
+                      ? () => unawaited(_connectTo(recommended))
+                      : null,
+                  icon: _connectingDeviceId == recommended.id
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.sensors_rounded),
+                  label: Text(
+                    _connectingDeviceId == recommended.id
+                        ? widget.connectingRecommendedLabel
+                        : widget.connectRecommendedLabel,
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _green,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                ),
+              ),
+            ),
+          ],
           if (_diagnostics case final diagnostics?)
             _diagnosticsPanel(diagnostics),
           if (_knownDevicesError case final error?)
@@ -569,6 +610,9 @@ class _BleDevicePickerSheetState extends State<_BleDevicePickerSheet>
               matchesPranaDrive:
                   device.matchesPranaDrive || known.matchesPranaDrive,
               isKnownDevice: true,
+              isExactName: device.isExactName || known.isExactName,
+              advertisesService:
+                  device.advertisesService || known.advertisesService,
             );
     }
     return devices.values.toList()..sort((first, second) {
@@ -580,6 +624,13 @@ class _BleDevicePickerSheetState extends State<_BleDevicePickerSheet>
       }
       return (second.rssi ?? -1000).compareTo(first.rssi ?? -1000);
     });
+  }
+
+  NearbyBleDevice? get _recommendedDevice {
+    for (final device in _displayDevices) {
+      if (device.matchesPranaDrive) return device;
+    }
+    return null;
   }
 
   Widget _diagnosticsPanel(BleScanDiagnostics diagnostics) => Padding(
@@ -659,12 +710,23 @@ class _BleDevicePickerSheetState extends State<_BleDevicePickerSheet>
             if (nearby.matchesPranaDrive)
               Padding(
                 padding: const EdgeInsets.only(left: 6),
-                child: Text(
-                  widget.pranaDriveLabel,
-                  style: TextStyle(
-                    color: _green,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _green.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: _green.withValues(alpha: 0.35)),
+                  ),
+                  child: Text(
+                    '${BleService.deviceName} • ${widget.recommendedSensorLabel}',
+                    style: const TextStyle(
+                      color: _green,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ),
               ),
@@ -736,7 +798,17 @@ class _PranaDriveAppState extends State<PranaDriveApp>
     'TN-01-G-1085': ['Ravi Shankar', 'Manikandan V.'],
     'TN-01-G-1086': ['Suresh Babu', 'Pradeep K.', 'Vijay S.'],
   };
-  static const _bloodGroups = ['O+', 'O-', 'A+', 'B+', 'AB+', 'Not Known'];
+  static const _bloodGroups = [
+    'O+',
+    'O-',
+    'A+',
+    'A-',
+    'B+',
+    'B-',
+    'AB+',
+    'AB-',
+    'Not Known',
+  ];
   static const _insuranceOptions = ['yes', 'no'];
 
   final _navigatorKey = GlobalKey<NavigatorState>();
@@ -750,6 +822,7 @@ class _PranaDriveAppState extends State<PranaDriveApp>
   final _routeAgent = GeminiRouteAgent();
   final _patientHttpClient = http.Client();
   final _signalClearanceService = SignalClearanceService();
+  final _pranaGridService = PranaGridService();
   final _mapController = MapController();
   late final BuiltInMapCachingProvider _mapTileCache =
       BuiltInMapCachingProvider.getOrCreateInstance(
@@ -771,6 +844,8 @@ class _PranaDriveAppState extends State<PranaDriveApp>
   List<String> _eligibleSchemes = const [];
   List<String> _appliedSchemes = const [];
   bool _patientProfileIsLive = false;
+  PranaGridResourceSnapshot? _pranaGridSnapshot;
+  final Set<String> _pranaGridNotifiedSelections = {};
   EmergencyCondition? _condition;
   int? _sensorUrgencyPreset;
   String _blood = 'O+';
@@ -799,7 +874,6 @@ class _PranaDriveAppState extends State<PranaDriveApp>
   bool _trafficOverlay = false;
   bool _usingRuralCache = false;
   bool _hasVehicleBearing = false;
-  bool _confirmRoadBlock = false;
   bool _exitDialogOpen = false;
   bool _endShiftDialogOpen = false;
   bool _cameraScannerOpening = false;
@@ -813,8 +887,8 @@ class _PranaDriveAppState extends State<PranaDriveApp>
   List<double> _measuredRouteLengths = const [];
   double _measuredRouteDistance = 0;
   double _pulsePhase = 0;
-  Timer? _confirmTimer;
   Timer? _animationTimer;
+  Timer? _pranaGridRefreshTimer;
 
   PranaTranslations get _t => PranaTranslations(_languageCode);
   String get _patientProfileSource => _t.text(
@@ -839,8 +913,17 @@ class _PranaDriveAppState extends State<PranaDriveApp>
     );
   }
 
-  List<HospitalTarget> get _schemeFilteredHospitals =>
-      _hospitals.where(_hospitalMatchesPatientSchemes).toList(growable: false);
+  // Insurance and specialty matches are ranking signals, never a reason to
+  // hide nearby hospital choices from the driver.
+  List<HospitalTarget> get _schemeFilteredHospitals {
+    final hospitals = [..._hospitals];
+    hospitals.sort((first, second) {
+      final firstAccepted = _hospitalMatchesPatientSchemes(first) ? 1 : 0;
+      final secondAccepted = _hospitalMatchesPatientSchemes(second) ? 1 : 0;
+      return secondAccepted.compareTo(firstAccepted);
+    });
+    return hospitals;
+  }
 
   CandidateRoute? get _activeRoute {
     final data = _routeData;
@@ -894,6 +977,12 @@ class _PranaDriveAppState extends State<PranaDriveApp>
     });
     unawaited(_restoreRuralCache());
     _signalClearanceService.start();
+    _pranaGridService.delivery.addListener(_onPranaGridDeliveryChanged);
+    _pranaGridService.start();
+    unawaited(_loadPranaGridResources());
+    _pranaGridRefreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted && _screen >= 3) unawaited(_loadPranaGridResources());
+    });
     unawaited(
       _voice.initialized.then((_) {
         if (mounted) setState(() {});
@@ -911,14 +1000,16 @@ class _PranaDriveAppState extends State<PranaDriveApp>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _confirmTimer?.cancel();
     _animationTimer?.cancel();
+    _pranaGridRefreshTimer?.cancel();
     _vehicleAnimationController.dispose();
     _ambulanceController.dispose();
     _routeEngine.dispose();
     _routeAgent.dispose();
     _patientHttpClient.close();
     _signalClearanceService.dispose();
+    _pranaGridService.delivery.removeListener(_onPranaGridDeliveryChanged);
+    _pranaGridService.dispose();
     unawaited(_sensorSubscription?.cancel());
     unawaited(_sensorConnectionSubscription?.cancel());
     unawaited(_locationSubscription?.cancel());
@@ -998,6 +1089,211 @@ class _PranaDriveAppState extends State<PranaDriveApp>
       );
       if (mounted) _showMessage(_t.text('ruralCacheSaveFailed'));
     }
+  }
+
+  Future<void> _loadPranaGridResources() async {
+    final cached = await _pranaGridService.loadCachedResources();
+    if (cached != null) _applyPranaGridSnapshot(cached);
+    final latest = await _pranaGridService.refreshHospitalResources();
+    if (latest != null) _applyPranaGridSnapshot(latest);
+  }
+
+  void _applyPranaGridSnapshot(PranaGridResourceSnapshot snapshot) {
+    String key(String value) =>
+        value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    for (final hospital in _hospitals) {
+      var resource =
+          snapshot.hospitals[key(hospital.id)] ??
+          snapshot.hospitals[key(hospital.name)];
+      if (resource == null) {
+        for (final item in snapshot.hospitals.values) {
+          if (item.hospitalName != null &&
+              key(item.hospitalName!) == key(hospital.name)) {
+            resource = item;
+            break;
+          }
+        }
+      }
+      if (resource == null) continue;
+      if (resource.availableBeds != null) {
+        hospital.bedsAvailable = resource.availableBeds;
+        hospital.bedStatus = resource.availableBeds! > 0
+            ? HospitalReadiness.ready
+            : HospitalReadiness.notReady;
+      }
+      if (resource.icuBedsAvailable != null) {
+        hospital.icuBedsAvailable = resource.icuBedsAvailable;
+        if (hospital.bedsAvailable == null) {
+          hospital.bedStatus = resource.icuBedsAvailable! > 0
+              ? HospitalReadiness.ready
+              : HospitalReadiness.notReady;
+        }
+      }
+      if (resource.oxygenAvailable != null) {
+        hospital.oxygenAvailable = resource.oxygenAvailable;
+        hospital.oxygenStatus = resource.oxygenAvailable!
+            ? HospitalReadiness.ready
+            : HospitalReadiness.notReady;
+      }
+      if (resource.bloodStock.isNotEmpty) {
+        hospital.bloodStock = {...hospital.bloodStock, ...resource.bloodStock};
+      }
+      if (resource.acceptedSchemes.isNotEmpty) {
+        hospital.acceptedSchemes = resource.acceptedSchemes;
+      }
+      if (resource.specialties.isNotEmpty) {
+        hospital.specialties = resource.specialties;
+      }
+      if (resource.capabilities.isNotEmpty) {
+        hospital.capabilities = resource.capabilities;
+      }
+      if (resource.specialistsOnDuty.isNotEmpty) {
+        hospital.specialistsOnDuty = resource.specialistsOnDuty;
+      }
+      hospital.lastUpdated = resource.updatedAt ?? snapshot.fetchedAt;
+    }
+    if (!mounted) return;
+    setState(() {
+      _pranaGridSnapshot = snapshot;
+      final data = _routeData ?? _cachedRouteData;
+      if (data != null) {
+        final updated = _optimizeRoutes(data.allRoutes);
+        _routeData = updated;
+        _cachedRouteData = updated;
+      }
+    });
+    if (snapshot.isLive) unawaited(_saveRuralCache());
+  }
+
+  void _onPranaGridDeliveryChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _notifyPranaGridHospital(
+    HospitalTarget hospital,
+    CandidateRoute? route,
+  ) async {
+    final ambulanceId = _ambulance?.trim().isNotEmpty == true
+        ? _ambulance!.trim()
+        : '108-TN01';
+    final selectionKey = '$ambulanceId|${_patientId ?? ''}|${hospital.id}';
+    if (!_pranaGridNotifiedSelections.add(selectionKey)) return;
+    final schemes = {..._eligibleSchemes, ..._appliedSchemes}.toList();
+    final condition = _condition == null
+        ? null
+        : _t.text(_condition!.translationKey);
+    await _pranaGridService.sendHospitalAlert({
+      'ambulance_id': ambulanceId,
+      'driver_name': _driver ?? '',
+      'hospital_id': hospital.id,
+      'hospital_name': hospital.name,
+      'patient_id': _patientId,
+      'patient_name': _patientName ?? 'Unknown Patient',
+      'age': _patientAge,
+      'blood_group': _blood,
+      'condition': condition,
+      'insurance_available': _insuranceAvailable,
+      'schemes': schemes,
+      'vitals': {
+        'hr': _sensorVitals?.heartRate,
+        'spo2': _sensorVitals?.oxygen,
+        'perfusion': _sensorVitals?.perfusion,
+      },
+      'eta_minutes': route?.durationMinutes.round(),
+      'timestamp': DateTime.now().toIso8601String(),
+    });
+  }
+
+  Widget _pranaGridDeliveryPill() {
+    final state = _pranaGridService.delivery.value;
+    return switch (state.status) {
+      PranaGridDeliveryStatus.sent => _statusPill(
+        'Sent to PranaGrid • Hospital Notified',
+        _green,
+        _greenTint,
+      ),
+      PranaGridDeliveryStatus.queued => Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        children: [
+          _statusPill(
+            'Offline • Queued for PranaGrid${state.pendingCount > 0 ? ' (${state.pendingCount})' : ''}',
+            _amber,
+            _amberTint,
+          ),
+          TextButton.icon(
+            onPressed: () => unawaited(_pranaGridService.retryPending()),
+            icon: const Icon(Icons.sync_rounded, size: 18),
+            label: const Text('Retry Sync'),
+          ),
+        ],
+      ),
+      PranaGridDeliveryStatus.sending => _statusPill(
+        'Sending to PranaGrid…',
+        _teal,
+        _greenTint,
+      ),
+      PranaGridDeliveryStatus.roadBlockedSent => _statusPill(
+        _t.fill('roadBlockedReported', {
+          'ambulanceId': _ambulance?.trim().isNotEmpty == true
+              ? _ambulance!.trim()
+              : '108-TN01',
+        }),
+        _green,
+        _greenTint,
+      ),
+      PranaGridDeliveryStatus.roadBlockedQueued => Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        children: [
+          _statusPill(_t.text('roadBlockedQueued'), _amber, _amberTint),
+          TextButton.icon(
+            onPressed: () => unawaited(_pranaGridService.retryPending()),
+            icon: const Icon(Icons.sync_rounded, size: 18),
+            label: Text(_t.text('retrySync')),
+          ),
+        ],
+      ),
+      PranaGridDeliveryStatus.roadBlockedSending => _statusPill(
+        _t.text('roadBlockedSending'),
+        _amber,
+        _amberTint,
+      ),
+      PranaGridDeliveryStatus.idle => const SizedBox.shrink(),
+    };
+  }
+
+  Widget _availabilityChip(String label, bool? available) {
+    final color = available == null
+        ? _muted
+        : available
+        ? _green
+        : _red;
+    final background = available == null
+        ? _background
+        : available
+        ? _greenTint
+        : _redTint;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
+      ),
+      child: Text(
+        '$label: ${available == null
+            ? 'Unknown'
+            : available
+            ? 'Available'
+            : 'Unavailable'}',
+        style: TextStyle(
+          color: color,
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
   }
 
   @override
@@ -1170,7 +1466,6 @@ class _PranaDriveAppState extends State<PranaDriveApp>
 
       _vehicleAnimationController.stop();
       _stopLiveLocationUpdates();
-      _confirmTimer?.cancel();
       Future<void> cleanUp(Future<void> Function() action) async {
         try {
           await action();
@@ -1223,7 +1518,6 @@ class _PranaDriveAppState extends State<PranaDriveApp>
         _followAmbulance = false;
         _satelliteView = false;
         _trafficOverlay = false;
-        _confirmRoadBlock = false;
         _condition = null;
         _sensorUrgencyPreset = null;
         _blood = 'O+';
@@ -1595,7 +1889,6 @@ class _PranaDriveAppState extends State<PranaDriveApp>
       _eligibleSchemes = const [];
       _appliedSchemes = const [];
       _patientProfileIsLive = false;
-      _confirmRoadBlock = false;
       _screen = 2;
     });
   }
@@ -2211,6 +2504,9 @@ class _PranaDriveAppState extends State<PranaDriveApp>
           onError: _showMessage,
           onOpenSettings: _openBluetoothSettings,
           pranaDriveLabel: _t.text('pranaDriveDevice'),
+          recommendedSensorLabel: _t.text('recommendedSensorNode'),
+          connectRecommendedLabel: _t.text('connectPranaDrive'),
+          connectingRecommendedLabel: _t.text('connectingPranaDrive'),
           deviceIdLabel: _t.text('deviceId'),
           signalStrengthLabel: _t.text('signalStrength'),
           scanFailedLabel: _t.text('scanFailed'),
@@ -2643,15 +2939,17 @@ class _PranaDriveAppState extends State<PranaDriveApp>
     required CandidateRoute previous,
     required String reasonKey,
     required CandidateRoute? blockedRoute,
+    CandidateRoute? preferredRoute,
     bool closePanel = false,
   }) {
+    final nextRoute = preferredRoute ?? data.activeRoute;
     setState(() {
       _previousRoute = previous;
       _blockedRoute = blockedRoute;
       _routeChangeReasonKey = reasonKey;
       _routeData = data;
-      _selectedHospitalId = data.activeRoute?.hospital.id;
-      _confirmRoadBlock = false;
+      _selectedRouteId = nextRoute?.id;
+      _selectedHospitalId = nextRoute?.hospital.id;
       _screen = 5;
     });
     _vehicleAnimationController.stop();
@@ -2659,7 +2957,7 @@ class _PranaDriveAppState extends State<PranaDriveApp>
     unawaited(_saveRuralCache());
     if (closePanel) _navigatorKey.currentState?.pop();
 
-    final winner = data.activeRoute;
+    final winner = nextRoute;
     final phrase = winner == null
         ? _t.text('noRoutesLeft')
         : _t.fill('voiceRouteChanged', {
@@ -2918,6 +3216,7 @@ class _PranaDriveAppState extends State<PranaDriveApp>
           );
     });
     unawaited(_refreshRoutes());
+    unawaited(_loadPranaGridResources());
   }
 
   Future<void> _refreshRoutes() async {
@@ -3118,15 +3417,28 @@ class _PranaDriveAppState extends State<PranaDriveApp>
   );
 
   List<HospitalTarget> _matchedHospitalTargets(RouteOptimizationResult data) {
-    return data.allRoutes.map((route) => route.hospital).toList();
+    final routedIds = data.allRoutes.map((route) => route.hospital.id).toSet();
+    return [
+      ...data.allRoutes.map((route) => route.hospital),
+      ..._schemeFilteredHospitals.where(
+        (hospital) => !routedIds.contains(hospital.id),
+      ),
+    ];
   }
 
   Widget _matchedHospitalsScreen() {
     final data = _routeData ?? _cachedRouteData;
+    final cardData =
+        data ??
+        RouteOptimizationResult(
+          allRoutes: const [],
+          bestQualifiedRoute: null,
+          fallbackRoute: null,
+        );
     final condition = _condition;
     final active = _activeRoute ?? data?.activeRoute;
     final matches = data == null
-        ? <HospitalTarget>[]
+        ? _schemeFilteredHospitals
         : _matchedHospitalTargets(data);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3144,16 +3456,21 @@ class _PranaDriveAppState extends State<PranaDriveApp>
         if (_loadingRoutes) const LinearProgressIndicator(color: _teal),
         if (_connectivityOnline == false && _usingRuralCache)
           _statusPill(_t.text('offlineCacheStatus'), _amber, _amberTint),
+        _pranaGridDeliveryPill(),
         SizedBox(
           height: 310,
           child: _map(data: data, activeRoute: active, showVehicle: true),
         ),
+        if (active != null) ...[
+          const SizedBox(height: 10),
+          _roadBlockedButton(active),
+        ],
         const SizedBox(height: 12),
         if (matches.isNotEmpty) ...[
           _heading(_t.text('nearbyHospitals')),
           const SizedBox(height: 8),
           for (final hospital in matches) ...[
-            _hospitalCard(data!, hospital, compactList: true),
+            _hospitalCard(cardData, hospital, compactList: true),
             const SizedBox(height: 12),
           ],
           const SizedBox(height: 12),
@@ -3316,6 +3633,7 @@ class _PranaDriveAppState extends State<PranaDriveApp>
         ),
         const SizedBox(height: 10),
         _signalClearanceControls(),
+        _pranaGridDeliveryPill(),
         if (active != null) ...[
           const SizedBox(height: 10),
           AnimatedBuilder(
@@ -3398,24 +3716,7 @@ class _PranaDriveAppState extends State<PranaDriveApp>
           ),
         ),
         const SizedBox(height: 8),
-        SizedBox(
-          height: 68,
-          child: FilledButton(
-            onPressed: active == null ? null : _withHaptic(_handleRoadBlocked),
-            style: FilledButton.styleFrom(
-              backgroundColor: _confirmRoadBlock ? _red : _amber,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(PranaDriveTheme.radiusCard),
-              ),
-            ),
-            child: Text(
-              _confirmRoadBlock ? _t.text('yesChange') : _t.text('roadBlocked'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
-            ),
-          ),
-        ),
+        _roadBlockedButton(active),
         const SizedBox(height: 8),
         OutlinedButton(
           onPressed: active == null ? null : _withHaptic(() => _setScreen(6)),
@@ -3870,6 +4171,11 @@ class _PranaDriveAppState extends State<PranaDriveApp>
             _selectedRouteId = fastest.first.id;
             _selectedHospitalId = fastest.first.hospital.id;
           });
+          if (_screen == 3) {
+            unawaited(
+              _notifyPranaGridHospital(fastest.first.hospital, fastest.first),
+            );
+          }
         }
         return;
       }
@@ -3883,6 +4189,12 @@ class _PranaDriveAppState extends State<PranaDriveApp>
           _selectedHospitalId = hospital.id;
           _selectedRouteId = null;
         });
+        if (_screen == 3) {
+          final route = _routeData == null
+              ? null
+              : _routeForHospital(_routeData!, hospital);
+          unawaited(_notifyPranaGridHospital(hospital, route));
+        }
         _recenterMap();
         return;
       }
@@ -4131,12 +4443,29 @@ class _PranaDriveAppState extends State<PranaDriveApp>
           _selectedRouteId = selected.id;
           _selectedHospitalId = selected.hospital.id;
         });
+        if (_screen == 3) {
+          unawaited(_notifyPranaGridHospital(selected.hospital, selected));
+        }
       }
     } else if (action.action == 'select_hospital' && action.target != null) {
+      final hospital = _hospitals
+          .where(
+            (item) =>
+                item.id == action.target ||
+                item.name == action.target ||
+                item.shortName == action.target,
+          )
+          .firstOrNull;
       setState(() {
-        _selectedHospitalId = action.target;
+        _selectedHospitalId = hospital?.id ?? action.target;
         _selectedRouteId = null;
       });
+      if (_screen == 3 && hospital != null) {
+        final route = _routeData == null
+            ? null
+            : _routeForHospital(_routeData!, hospital);
+        unawaited(_notifyPranaGridHospital(hospital, route));
+      }
     }
     if (action.speech.isNotEmpty) {
       await _voice.speakInLanguage(action.speech, _languageCode);
@@ -4174,6 +4503,7 @@ class _PranaDriveAppState extends State<PranaDriveApp>
           _selectedHospitalId = hospital.id;
           _selectedRouteId = route?.id;
         });
+        if (_screen == 3) unawaited(_notifyPranaGridHospital(hospital, route));
         if (route != null && route.points.length > 1) {
           _mapController.fitCamera(
             CameraFit.bounds(
@@ -4188,7 +4518,7 @@ class _PranaDriveAppState extends State<PranaDriveApp>
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
         width: compactList ? double.infinity : 310,
-        height: compactList ? 246 : null,
+        height: compactList ? 286 : null,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: isBest ? _greenTint : _card,
@@ -4265,23 +4595,54 @@ class _PranaDriveAppState extends State<PranaDriveApp>
                 style: const TextStyle(color: _muted, fontSize: 13),
               ),
             ],
-            const Spacer(),
-            const Divider(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
               children: [
-                _resourceStatus(_t.text('bed'), hospital.bedStatus),
-                _resourceStatus(_t.text('oxygenLabel'), hospital.oxygenStatus),
-                _resourceStatus(_t.text('blood'), hospital.bloodStatus),
+                _availabilityChip(
+                  'ICU / Beds',
+                  hospital.bedsAvailable != null ||
+                          hospital.icuBedsAvailable != null
+                      ? (hospital.bedsAvailable ??
+                                hospital.icuBedsAvailable ??
+                                0) >
+                            0
+                      : hospital.bedStatus == HospitalReadiness.unknown
+                      ? null
+                      : hospital.bedStatus == HospitalReadiness.ready,
+                ),
+                _availabilityChip(
+                  'Oxygen',
+                  hospital.oxygenAvailable ??
+                      (hospital.oxygenStatus == HospitalReadiness.unknown
+                          ? null
+                          : hospital.oxygenStatus == HospitalReadiness.ready),
+                ),
+                _availabilityChip(
+                  'Blood $_blood',
+                  hospital.bloodStock.containsKey(_blood)
+                      ? (hospital.bloodStock[_blood] ?? 0) > 0
+                      : hospital.bloodStatus == HospitalReadiness.unknown
+                      ? null
+                      : hospital.bloodStatus == HospitalReadiness.ready,
+                ),
+                _availabilityChip(
+                  'Insurance',
+                  !_insuranceAvailable ||
+                      _hospitalMatchesPatientSchemes(hospital),
+                ),
               ],
             ),
-            if (hospital.bedStatus == HospitalReadiness.unknown ||
-                hospital.oxygenStatus == HospitalReadiness.unknown ||
-                hospital.bloodStatus == HospitalReadiness.unknown)
+            const Spacer(),
+            const Divider(height: 12),
+            if (_pranaGridSnapshot?.isLive == false)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  _t.text('statusNotKnown'),
+                  _pranaGridSnapshot == null
+                      ? _t.text('statusNotKnown')
+                      : 'Cached availability • Offline',
                   style: const TextStyle(color: _muted, fontSize: 11),
                 ),
               ),
@@ -4323,26 +4684,73 @@ class _PranaDriveAppState extends State<PranaDriveApp>
     ],
   );
 
+  Widget _roadBlockedButton(CandidateRoute? active) => OutlinedButton.icon(
+    onPressed: active == null ? null : _withHaptic(_handleRoadBlocked),
+    icon: const Icon(Icons.warning_amber_rounded, size: 24),
+    label: Text(
+      _t.text('roadBlocked'),
+      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+    ),
+    style: OutlinedButton.styleFrom(
+      backgroundColor: Colors.white,
+      foregroundColor: _red,
+      minimumSize: const Size.fromHeight(56),
+      side: const BorderSide(color: _red, width: 1.5),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(PranaDriveTheme.radiusControl),
+      ),
+    ),
+  );
+
+  LatLng? _roadBlockedLocation() {
+    if (_livePosition case final location?) return location;
+    final vitals = _sensorVitals;
+    final latitude = vitals?.latitude;
+    final longitude = vitals?.longitude;
+    if (latitude != null &&
+        longitude != null &&
+        latitude >= -90 &&
+        latitude <= 90 &&
+        longitude >= -180 &&
+        longitude <= 180) {
+      return LatLng(latitude, longitude);
+    }
+    if (!_usingFallbackOrigin) return _origin;
+    return null;
+  }
+
+  Future<void> _sendRoadBlockedReport(CandidateRoute route) async {
+    final ambulanceId = _ambulance?.trim().isNotEmpty == true
+        ? _ambulance!.trim()
+        : '108-TN01';
+    final location = _roadBlockedLocation();
+    await _pranaGridService.sendRoadBlockedReport({
+      'ambulance_id': ambulanceId,
+      'driver_name': _driver ?? '',
+      'hospital_id': route.hospital.id,
+      'hospital_name': route.hospital.name,
+      'lat': location?.latitude,
+      'lon': location?.longitude,
+      'route_description': route.summary,
+      'reason': 'road_blocked',
+      'timestamp': DateTime.now().toUtc().toIso8601String(),
+    });
+  }
+
   void _handleRoadBlocked() {
     final data = _routeData;
     final active = _activeRoute;
     if (data == null || active == null) return;
-    if (!_confirmRoadBlock) {
-      setState(() => _confirmRoadBlock = true);
-      _confirmTimer?.cancel();
-      _confirmTimer = Timer(const Duration(seconds: 3), () {
-        if (mounted) setState(() => _confirmRoadBlock = false);
-      });
-      return;
-    }
-    _confirmTimer?.cancel();
+    unawaited(_sendRoadBlockedReport(active));
     _routeEngine.blockRoute(active);
     final updated = _optimizeRoutes(data.allRoutes);
+    final nextFastest = _routeEngine.fastestAvailableRoute(updated.allRoutes);
     _completeRouteChange(
       data: updated,
       previous: active,
       reasonKey: 'reasonBlocked',
       blockedRoute: active,
+      preferredRoute: nextFastest,
     );
   }
 
@@ -4364,7 +4772,7 @@ class _PranaDriveAppState extends State<PranaDriveApp>
     final blocked = _blockedRoute;
     final previous = _previousRoute;
     if (data == null) return _driveScreen();
-    final winner = data.activeRoute;
+    final winner = _activeRoute ?? data.activeRoute;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -4386,6 +4794,8 @@ class _PranaDriveAppState extends State<PranaDriveApp>
             ),
           ),
         ),
+        const SizedBox(height: 8),
+        _pranaGridDeliveryPill(),
         const SizedBox(height: 12),
         SizedBox(
           height: 300,
@@ -4695,8 +5105,10 @@ class _PranaDriveAppState extends State<PranaDriveApp>
     if (_screen == 3 || _screen == 4 || _screen == 5) {
       final visibleHospitals = currentData == null
           ? _screen == 3
-                ? const <HospitalTarget>[]
+                ? _schemeFilteredHospitals
                 : _schemeFilteredHospitals
+          : currentData.allRoutes.isEmpty && _screen == 3
+          ? _schemeFilteredHospitals
           : _matchedHospitalTargets(currentData);
       for (final hospital in visibleHospitals) {
         final route = currentData == null

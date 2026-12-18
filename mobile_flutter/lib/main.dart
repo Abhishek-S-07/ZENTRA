@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mobile_flutter/pranadrive/pranadrive_app.dart';
 import 'pranacare/pranacare_theme.dart';
 import 'pranacare/screens/login_screen.dart';
 import 'pranacare/screens/patient_card_screen.dart';
@@ -6,7 +7,10 @@ import 'pranacare/screens/pranacare_shell.dart';
 import 'pranacare/state/pranacare_controller.dart';
 
 void main() {
-  runApp(const PranaCareApp());
+  const launchPranaDrive = bool.fromEnvironment('PRANADRIVE_APP');
+  runApp(
+    launchPranaDrive ? const PranaDriveApp() : const PranaCareApp(),
+  );
 }
 
 /// Root widget launching the PranaCare patient & blood donor application.

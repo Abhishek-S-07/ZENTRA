@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class BluetoothPoweredOffException implements Exception {
   @override
@@ -104,6 +105,8 @@ class NearbyBleDevice {
     required this.rssi,
     required this.matchesPranaDrive,
     this.isKnownDevice = false,
+    this.isExactName = false,
+    this.advertisesService = false,
   });
 
   final BluetoothDevice device;
@@ -112,6 +115,8 @@ class NearbyBleDevice {
   final int? rssi;
   final bool matchesPranaDrive;
   final bool isKnownDevice;
+  final bool isExactName;
+  final bool advertisesService;
 }
 
 class BleService {
@@ -119,6 +124,7 @@ class BleService {
   static const serviceUuid = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
   static const vitalsUuid = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
   static const buzzerUuid = 'beb5483e-36e1-4688-b7f5-ea07361b26a9';
+  static const _knownSensorIdsKey = 'pranadrive.ble.sensor_remote_ids.v1';
 
   final StreamController<SensorVitals> _vitalsController =
       StreamController<SensorVitals>.broadcast();
@@ -132,6 +138,8 @@ class BleService {
   String _pendingJson = '';
   bool _connected = false;
   SensorVitals? _latestVitals;
+  final Set<String> _knownSensorRemoteIds = {};
+  final Map<String, String> _knownSensorNames = {};
 
   Stream<SensorVitals> get vitals => _vitalsController.stream;
   Stream<bool> get connectionChanges => _connectionController.stream;
@@ -142,6 +150,7 @@ class BleService {
       ? Stream.value(BluetoothAdapterState.unavailable)
       : FlutterBluePlus.adapterState;
   bool get isConnected => _connected;
+  String? get connectedDeviceId => _device?.remoteId.str;
   bool get isSupported => !kIsWeb;
   SensorVitals? get latestVitals => _latestVitals;
 
@@ -184,6 +193,7 @@ class BleService {
     bool requestPermissions = true,
     ValueChanged<BleScanDiagnostics>? onDiagnostics,
   }) async {
+    await _loadKnownSensorIds();
     if (requestPermissions) {
       await requestBluetoothPermissions();
     }
@@ -258,6 +268,9 @@ class BleService {
         } on Object catch (error, stackTrace) {
           _vitalsController.addError(error, stackTrace);
         }
+      }
+      if (_isPranaDriveDevice(device)) {
+        await _rememberSensorRemoteId(device.remoteId.str);
       }
       _setConnected(true);
     } on Object {
@@ -411,11 +424,17 @@ class BleService {
           : 'Unnamed ($id)';
       devices[id] = NearbyBleDevice(
         device: device,
-        name: name,
+        name:
+            _knownSensorNames[id] ??
+            (_knownSensorRemoteIds.contains(id) ? deviceName : name),
         id: id,
         rssi: null,
-        matchesPranaDrive: adv == deviceName || platform == deviceName,
+        matchesPranaDrive:
+            adv == deviceName ||
+            platform == deviceName ||
+            _knownSensorRemoteIds.contains(id),
         isKnownDevice: true,
+        isExactName: adv == deviceName || platform == deviceName,
       );
     }
 
@@ -452,20 +471,48 @@ class BleService {
       final matchesService = result.advertisementData.serviceUuids.any(
         (uuid) => uuid == Guid(serviceUuid),
       );
+      final isExactName = advName == deviceName || platformName == deviceName;
+      final isKnownSensor = _knownSensorRemoteIds.contains(device.remoteId.str);
+      if (isExactName || matchesService) {
+        _knownSensorRemoteIds.add(device.remoteId.str);
+        if (advName == deviceName || platformName == deviceName) {
+          _knownSensorNames[device.remoteId.str] = deviceName;
+        }
+        unawaited(_persistKnownSensorIds());
+      }
       final entry = NearbyBleDevice(
         device: device,
-        name: name,
+        name:
+            _knownSensorNames[device.remoteId.str] ??
+            (isKnownSensor && (name.startsWith('Unnamed') || name.isEmpty)
+                ? deviceName
+                : name),
         id: device.remoteId.str,
         rssi: result.rssi,
-        matchesPranaDrive:
-            advName == deviceName ||
-            platformName == deviceName ||
-            matchesService,
+        matchesPranaDrive: isExactName || matchesService || isKnownSensor,
+        isKnownDevice: isKnownSensor,
+        isExactName: isExactName,
+        advertisesService: matchesService,
       );
       final previous = devices[entry.id];
       if (previous == null ||
           (entry.rssi ?? -1000) > (previous.rssi ?? -1000)) {
-        devices[entry.id] = entry;
+        devices[entry.id] = previous == null
+            ? entry
+            : NearbyBleDevice(
+                device: entry.device,
+                name: previous.matchesPranaDrive && !entry.matchesPranaDrive
+                    ? previous.name
+                    : entry.name,
+                id: entry.id,
+                rssi: entry.rssi,
+                matchesPranaDrive:
+                    previous.matchesPranaDrive || entry.matchesPranaDrive,
+                isKnownDevice: previous.isKnownDevice || entry.isKnownDevice,
+                isExactName: previous.isExactName || entry.isExactName,
+                advertisesService:
+                    previous.advertisesService || entry.advertisesService,
+              );
       }
     }
 
@@ -532,12 +579,56 @@ class BleService {
     _connected = value;
     _connectionController.add(value);
   }
+
+  bool _isPranaDriveDevice(BluetoothDevice device) =>
+      device.advName.trim() == deviceName ||
+      device.platformName.trim() == deviceName ||
+      _knownSensorRemoteIds.contains(device.remoteId.str);
+
+  Future<void> _loadKnownSensorIds() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      _knownSensorRemoteIds.addAll(
+        preferences.getStringList(_knownSensorIdsKey) ?? const <String>[],
+      );
+    } on Object {
+      // BLE scanning remains available when local persistence is unavailable.
+    }
+  }
+
+  Future<void> _rememberSensorRemoteId(String remoteId) async {
+    if (remoteId.trim().isEmpty) return;
+    _knownSensorRemoteIds.add(remoteId);
+    _knownSensorNames[remoteId] = deviceName;
+    await _persistKnownSensorIds();
+  }
+
+  Future<void> _persistKnownSensorIds() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setStringList(
+        _knownSensorIdsKey,
+        _knownSensorRemoteIds.toList(growable: false),
+      );
+    } on Object {
+      // Keep discovery usable even if persisting a known sensor ID fails.
+    }
+  }
 }
 
 int _compareDevices(NearbyBleDevice first, NearbyBleDevice second) {
-  final firstExact = first.name == BleService.deviceName;
-  final secondExact = second.name == BleService.deviceName;
+  final firstExact = first.isExactName || first.name == BleService.deviceName;
+  final secondExact =
+      second.isExactName || second.name == BleService.deviceName;
   if (firstExact != secondExact) return firstExact ? -1 : 1;
+  final firstPairedSensor = first.isKnownDevice && first.matchesPranaDrive;
+  final secondPairedSensor = second.isKnownDevice && second.matchesPranaDrive;
+  if (firstPairedSensor != secondPairedSensor) {
+    return firstPairedSensor ? -1 : 1;
+  }
+  if (first.advertisesService != second.advertisesService) {
+    return first.advertisesService ? -1 : 1;
+  }
   if (first.matchesPranaDrive != second.matchesPranaDrive) {
     return first.matchesPranaDrive ? -1 : 1;
   }

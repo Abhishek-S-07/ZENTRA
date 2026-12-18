@@ -28,6 +28,7 @@ class HospitalTarget {
     List<String>? acceptedInsuranceSchemes,
     this.specialties = const [],
     this.capabilities = const [],
+    this.bedsAvailable,
     this.icuBedsAvailable,
     this.oxygenAvailable,
     this.ventilatorsAvailable,
@@ -48,6 +49,7 @@ class HospitalTarget {
   set acceptedInsuranceSchemes(List<String> value) => acceptedSchemes = value;
   List<String> specialties;
   List<String> capabilities;
+  int? bedsAvailable;
   int? icuBedsAvailable;
   bool? oxygenAvailable;
   int? ventilatorsAvailable;
@@ -73,6 +75,7 @@ class HospitalTarget {
     List<String>? acceptedInsuranceSchemes,
     List<String>? specialties,
     List<String>? capabilities,
+    int? bedsAvailable,
     int? icuBedsAvailable,
     bool? oxygenAvailable,
     int? ventilatorsAvailable,
@@ -91,6 +94,7 @@ class HospitalTarget {
         acceptedSchemes ?? acceptedInsuranceSchemes ?? this.acceptedSchemes,
     specialties: specialties ?? this.specialties,
     capabilities: capabilities ?? this.capabilities,
+    bedsAvailable: bedsAvailable ?? this.bedsAvailable,
     icuBedsAvailable: icuBedsAvailable ?? this.icuBedsAvailable,
     oxygenAvailable: oxygenAvailable ?? this.oxygenAvailable,
     ventilatorsAvailable: ventilatorsAvailable ?? this.ventilatorsAvailable,
@@ -301,6 +305,17 @@ class RouteEngine {
     _blockedSignatures.add(route.routeSignature);
   }
 
+  CandidateRoute? fastestAvailableRoute(Iterable<CandidateRoute> routes) {
+    final available = routes.where((route) => !_isRouteBlocked(route)).toList()
+      ..sort((first, second) {
+        final byEta = first.durationMinutes.compareTo(second.durationMinutes);
+        return byEta != 0
+            ? byEta
+            : first.distanceKm.compareTo(second.distanceKm);
+      });
+    return available.firstOrNull;
+  }
+
   void applyDemoReadyStatuses(List<HospitalTarget> hospitals) {
     for (var index = 0; index < hospitals.length; index++) {
       final hospital = hospitals[index];
@@ -357,6 +372,39 @@ class RouteEngine {
           final hospital = hospitalsById[route.hospital.id];
           return hospital == null ? route : route.withHospital(hospital);
         }).toList()..sort((first, second) {
+          int preference(CandidateRoute route) {
+            var score = 0;
+            if (condition != null &&
+                incompatibilityReason(
+                      hospital: route.hospital,
+                      condition: condition,
+                      bloodGroup: bloodGroup,
+                      insuranceSchemes: insuranceSchemes,
+                      insuranceRequired: insuranceRequired,
+                    ) ==
+                    null) {
+              score += 100;
+            }
+            if (route.hospital.isQualified) score += 20;
+            if (insuranceRequired &&
+                route.hospital.acceptedSchemes.any(
+                  (scheme) => insuranceSchemes.any(
+                    (required) =>
+                        required.toLowerCase() == scheme.toLowerCase(),
+                  ),
+                )) {
+              score += 10;
+            }
+            if (route.hospital.icuBedsAvailable != null &&
+                route.hospital.icuBedsAvailable! > 0) {
+              score += 2;
+            }
+            if (route.hospital.oxygenAvailable == true) score += 2;
+            return score;
+          }
+
+          final byPreference = preference(second).compareTo(preference(first));
+          if (byPreference != 0) return byPreference;
           final byTime = first.durationMinutes.compareTo(
             second.durationMinutes,
           );
@@ -364,29 +412,38 @@ class RouteEngine {
           return first.distanceKm.compareTo(second.distanceKm);
         });
 
+    // Resource and specialty mismatches affect ranking only: nearby hospitals
+    // must remain visible as route choices even when data is incomplete.
+    final available = allAvailable;
     final rejectedHospitals = <String, String>{};
-    final available = condition == null
-        ? allAvailable
-        : allAvailable.where((route) {
-            final reason = incompatibilityReason(
-              hospital: route.hospital,
-              condition: condition,
-              bloodGroup: bloodGroup,
-              insuranceSchemes: insuranceSchemes,
-              insuranceRequired: insuranceRequired,
-            );
-            if (reason != null) rejectedHospitals[route.hospital.id] = reason;
-            return reason == null;
-          }).toList();
 
     CandidateRoute? bestQualified;
     for (final route in available) {
-      if (route.hospital.isQualified) {
+      final conditionCompatible =
+          condition == null ||
+          incompatibilityReason(
+                hospital: route.hospital,
+                condition: condition,
+                bloodGroup: bloodGroup,
+                insuranceSchemes: insuranceSchemes,
+                insuranceRequired: insuranceRequired,
+              ) ==
+              null;
+      if (conditionCompatible && route.hospital.isQualified) {
         bestQualified = route;
         break;
       }
     }
-    final fallback = available.isEmpty ? null : available.first;
+    final fallback = available.isEmpty
+        ? null
+        : available.reduce((first, second) {
+            if (first.durationMinutes != second.durationMinutes) {
+              return first.durationMinutes < second.durationMinutes
+                  ? first
+                  : second;
+            }
+            return first.distanceKm <= second.distanceKm ? first : second;
+          });
     final statusMessage = available.isEmpty
         ? condition != null && rejectedHospitals.isNotEmpty
               ? 'No hospital meets the required condition resources'

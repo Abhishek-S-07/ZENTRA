@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:mobile_flutter/pranadrive/ble_service.dart';
+import 'package:mobile_flutter/pranadrive/emergency_condition.dart';
 import 'package:mobile_flutter/pranadrive/patient_qr_payload.dart';
 import 'package:mobile_flutter/pranadrive/route_engine.dart';
 
@@ -206,6 +207,37 @@ void main() {
     expect(optimized.statusMessage, isNull);
   });
 
+  test(
+    'keeps specialty mismatches visible while ranking compatible routes',
+    () {
+      final qualified = _hospital('qualified', HospitalReadiness.ready)
+        ..specialties = ['cardiac']
+        ..capabilities = ['cath_lab', 'icu']
+        ..icuBedsAvailable = 1
+        ..oxygenAvailable = true
+        ..specialistsOnDuty = ['cardiologist'];
+      final nearby = _hospital('nearby', HospitalReadiness.ready)
+        ..specialties = ['ophthalmology'];
+      final routes = [
+        _candidate(nearby, id: 'nearby-fast', minutes: 4),
+        _candidate(qualified, id: 'qualified-slower', minutes: 8),
+      ];
+      final engine = RouteEngine(endpoints: const []);
+      addTearDown(engine.dispose);
+
+      final result = engine.optimizeRoutes(
+        routes: routes,
+        hospitals: [qualified, nearby],
+        condition: EmergencyCondition.cardiac,
+      );
+
+      expect(result.allRoutes.map((route) => route.id), hasLength(2));
+      expect(result.allRoutes.first.id, 'qualified-slower');
+      expect(result.bestQualifiedRoute?.id, 'qualified-slower');
+      expect(result.rejectedHospitals, isEmpty);
+    },
+  );
+
   test('re-optimizes when hospital readiness changes', () {
     final firstHospital = _hospital('first', HospitalReadiness.ready);
     final secondHospital = _hospital('second', HospitalReadiness.ready);
@@ -255,6 +287,7 @@ void main() {
     );
     expect(optimized.allRoutes.map((route) => route.id), ['route-two']);
     expect(optimized.activeRoute?.id, 'route-two');
+    expect(engine.fastestAvailableRoute(optimized.allRoutes)?.id, 'route-two');
 
     engine.blockRoute(second);
     final empty = engine.optimizeRoutes(

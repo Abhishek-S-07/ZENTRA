@@ -81,6 +81,7 @@ class RuralRouteCache {
     'acceptedSchemes': hospital.acceptedSchemes,
     'specialties': hospital.specialties,
     'capabilities': hospital.capabilities,
+    'bedsAvailable': hospital.bedsAvailable,
     'icuBedsAvailable': hospital.icuBedsAvailable,
     'oxygenAvailable': hospital.oxygenAvailable,
     'ventilatorsAvailable': hospital.ventilatorsAvailable,
@@ -108,6 +109,9 @@ class RuralRouteCache {
           : const [],
       specialties: _readStringList(raw['specialties']),
       capabilities: _readStringList(raw['capabilities']),
+      bedsAvailable: raw['bedsAvailable'] is num
+          ? (raw['bedsAvailable'] as num).toInt()
+          : null,
       icuBedsAvailable: raw['icuBedsAvailable'] is num
           ? (raw['icuBedsAvailable'] as num).toInt()
           : null,
