@@ -1,0 +1,348 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PranaCare — Emergency ID &amp; Health</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0f4c5c',
+        'on-primary': '#ffffff',
+        'primary-container': '#dcf5ff',
+        'on-primary-container': '#001f28',
+        'surface': '#f3f8f9',
+        'on-surface': '#0f172a',
+        'surface-card': '#ffffff',
+        'on-surface-card': '#0f172a',
+        'on-surface-variant': '#475569',
+        'outline': '#dbe7ea',
+        'outline-strong': '#94a3b8',
+        'verified-green': '#16a34a',
+        'on-verified-green': '#272727',
+        'verified-green-container': '#dcfce7',
+        'on-verified-green-container': '#166534',
+        'alert-amber': '#d97706',
+        'on-alert-amber': '#0f172a',
+        'alert-amber-container': '#fef3c7',
+        'on-alert-amber-container': '#92400e',
+        'critical-red': '#dc2626',
+        'on-critical-red': '#ffffff',
+        'critical-red-container': '#fee2e2',
+        'on-critical-red-container': '#991b1b',
+        'slate': '#475569',
+        'on-slate': '#ffffff',
+        'slate-container': '#f1f5f9',
+        'on-slate-container': '#334155',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Roboto Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="max-w-[390px] mx-auto min-h-[1024px] bg-surface flex flex-col border-x border-outline" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Top Header + Language Strip -->
+    <header class="sticky top-0 z-30 bg-surface-card border-b border-outline flex flex-col">
+      <div class="px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="font-headline text-headline-lg text-primary" data-design-text-token="headline-lg">PranaCare</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-verified-green inline-block shrink-0" role="status" aria-label="Online"></span>
+        </div>
+
+        <div class="flex items-center gap-gutter-xs shrink-0">
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" aria-label="Read Aloud" class="min-h-[48px] px-gutter-md py-1.5 rounded-md bg-surface border border-outline text-on-surface font-label text-label-md inline-flex items-center gap-1.5 hover:bg-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">volume_up</span>
+            <span data-design-text-token="label-md">Read Aloud</span>
+          </button>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Settings" class="w-12 h-12 rounded-full bg-surface-card text-on-surface-variant inline-flex items-center justify-center hover:bg-slate-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">settings</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 5-Language Pill Bar -->
+      <div class="px-gutter-lg py-gutter-xs border-t border-outline bg-surface flex items-center gap-1.5 overflow-x-auto" role="group" aria-label="Language selection">
+        <span class="material-symbols-outlined text-[16px] text-on-surface-variant shrink-0" aria-hidden="true">language</span>
+        <button type="button" aria-pressed="true" class="min-h-[36px] px-gutter-sm py-1 rounded-full bg-primary-container text-primary font-label text-label-sm shrink-0">EN</button>
+        <button type="button" aria-pressed="false" class="min-h-[36px] px-gutter-sm py-1 rounded-full text-on-surface-variant font-label text-label-sm hover:bg-surface-card shrink-0">தமிழ்</button>
+        <button type="button" aria-pressed="false" class="min-h-[36px] px-gutter-sm py-1 rounded-full text-on-surface-variant font-label text-label-sm hover:bg-surface-card shrink-0">తెలుగు</button>
+        <button type="button" aria-pressed="false" class="min-h-[36px] px-gutter-sm py-1 rounded-full text-on-surface-variant font-label text-label-sm hover:bg-surface-card shrink-0">മലയാളം</button>
+        <button type="button" aria-pressed="false" class="min-h-[36px] px-gutter-sm py-1 rounded-full text-on-surface-variant font-label text-label-sm hover:bg-surface-card shrink-0">ಕನ್ನಡ</button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-md">
+
+      <!-- Alert Amber Banner Toggle Card -->
+      <section aria-label="Unconscious Patient Alert">
+        <label data-component-id="banner-alert-toggle" data-component-type="toggle" data-component-variant="with-description" class="w-full min-h-[48px] flex items-center justify-between gap-gutter-sm cursor-pointer bg-alert-amber-container border border-alert-amber rounded-md p-gutter-md">
+          <div class="flex items-start gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-[24px] text-on-alert-amber-container shrink-0 mt-0.5" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">e911_emergency</span>
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <span class="font-title text-title-md text-on-alert-amber-container leading-snug" data-design-text-token="title-md">Patient Unconscious / Emergency Mode</span>
+              <span class="font-body text-body-md text-on-alert-amber-container leading-snug" data-design-text-token="body-md" id="unconscious-desc">Flags ER for immediate blood cross-match</span>
+            </div>
+          </div>
+          <button type="button" role="switch" aria-checked="false" aria-describedby="unconscious-desc" onclick="const on = this.getAttribute(&#39;aria-checked&#39;) === &#39;true&#39;; this.setAttribute(&#39;aria-checked&#39;, !on); this.classList.toggle(&#39;bg-alert-amber&#39;, !on); this.classList.toggle(&#39;bg-outline-strong&#39;, on); this.firstElementChild.classList.toggle(&#39;translate-x-6&#39;, !on); this.firstElementChild.classList.toggle(&#39;translate-x-0&#39;, on);" class="relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full bg-outline-strong p-1 transition-colors duration-state-change ease-state-change">
+            <span class="pointer-events-none inline-block h-6 w-6 translate-x-0 rounded-full bg-surface-card transition-transform duration-state-change ease-state-change"></span>
+          </button>
+        </label>
+      </section>
+
+      <!-- Emergency ID Hero Card -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-surface-card text-on-surface-card border border-outline rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <h1 class="font-headline text-headline-md text-on-surface leading-snug" data-design-text-token="headline-md">Emergency ID Hero Card</h1>
+
+        <div class="flex items-start gap-gutter-md">
+          <!-- Offline-ready QR Code Square -->
+          <div class="flex flex-col items-center gap-1 shrink-0">
+            <div class="w-20 h-20 rounded-sm border border-outline bg-surface-card p-1.5 flex items-center justify-center" aria-label="Offline Emergency QR Code">
+              <svg viewBox="0 0 36 36" class="w-full h-full text-on-surface" fill="currentColor" aria-hidden="true">
+                <rect x="2" y="2" width="10" height="10" rx="1"></rect>
+                <rect x="4" y="4" width="6" height="6" fill="#ffffff"></rect>
+                <rect x="5" y="5" width="4" height="4"></rect>
+                <rect x="24" y="2" width="10" height="10" rx="1"></rect>
+                <rect x="26" y="4" width="6" height="6" fill="#ffffff"></rect>
+                <rect x="27" y="5" width="4" height="4"></rect>
+                <rect x="2" y="24" width="10" height="10" rx="1"></rect>
+                <rect x="4" y="26" width="6" height="6" fill="#ffffff"></rect>
+                <rect x="5" y="27" width="4" height="4"></rect>
+                <rect x="15" y="3" width="3" height="3"></rect>
+                <rect x="19" y="6" width="3" height="3"></rect>
+                <rect x="15" y="9" width="3" height="3"></rect>
+                <rect x="3" y="15" width="3" height="3"></rect>
+                <rect x="9" y="15" width="3" height="3"></rect>
+                <rect x="15" y="15" width="6" height="6"></rect>
+                <rect x="24" y="15" width="3" height="3"></rect>
+                <rect x="30" y="15" width="4" height="3"></rect>
+                <rect x="15" y="24" width="3" height="4"></rect>
+                <rect x="21" y="21" width="3" height="3"></rect>
+                <rect x="27" y="21" width="4" height="3"></rect>
+                <rect x="21" y="27" width="3" height="7"></rect>
+                <rect x="27" y="27" width="7" height="3"></rect>
+                <rect x="30" y="31" width="4" height="3"></rect>
+              </svg>
+            </div>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Scan for ER</span>
+          </div>
+
+          <div class="flex-1 min-w-0 flex flex-col gap-1">
+            <h2 class="font-headline text-headline-md text-on-surface leading-snug" data-design-text-token="headline-md">Rajesh Kumar (34, M)</h2>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">ABHA ID</span>
+            <p class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">91-4820-1194-3302</p>
+            <div class="pt-0.5">
+              <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Read Summary" class="w-12 h-12 rounded-md bg-surface border border-outline text-primary inline-flex items-center justify-center hover:bg-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">volume_up</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Solid Critical Red Blood Group Banner -->
+        <div class="bg-critical-red text-on-critical-red rounded-md px-gutter-lg py-gutter-md flex items-center gap-gutter-md">
+          <span class="material-symbols-outlined text-[32px] shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">water_drop</span>
+          <div class="flex flex-col min-w-0">
+            <span class="font-headline text-headline-md leading-snug" data-design-text-token="headline-md">O-Negative (O-) / O- பிரிவு</span>
+            <span class="font-label text-label-sm leading-snug" data-design-text-token="label-sm">CRITICAL RARE BLOOD TYPE</span>
+          </div>
+        </div>
+
+        <!-- Critical Allergy, Condition, Medication Tags -->
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded-full bg-alert-amber-container text-on-alert-amber-container font-label text-label-md leading-snug">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">warning</span>
+            <span data-design-text-token="label-md">Allergy: Penicillin</span>
+          </span>
+
+          <span class="inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded-full bg-critical-red-container text-on-critical-red-container font-label text-label-md leading-snug">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">pulmonology</span>
+            <span data-design-text-token="label-md">Asthma</span>
+          </span>
+
+          <span class="inline-flex items-center gap-1.5 px-gutter-md py-1.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-md leading-snug">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">medication</span>
+            <span data-design-text-token="label-md">Meds: Salbutamol Inhaler</span>
+          </span>
+        </div>
+
+        <!-- Emergency Contact -->
+        <a href="tel:+919840012345" class="min-h-[48px] px-gutter-md py-gutter-sm rounded-md bg-surface border border-outline flex items-center gap-gutter-sm text-on-surface hover:border-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px] text-primary shrink-0" aria-hidden="true">phone_in_talk</span>
+          <div class="flex flex-col min-w-0">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">ICE Contact:</span>
+            <span class="font-body text-body-md text-on-surface-variant tabular-nums leading-snug" data-design-text-token="body-md">Meena K. (Spouse) • +91 98400 12345</span>
+          </div>
+        </a>
+      </article>
+
+      <!-- Share in Emergency Consent Card -->
+      <section class="bg-surface-card border border-outline rounded-md px-gutter-lg py-gutter-sm flex flex-col gap-1">
+        <label data-component-id="toggle-label" data-component-type="toggle" data-component-variant="with-label" class="min-h-[48px] flex items-center justify-between gap-gutter-md cursor-pointer">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[20px] text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified_user</span>
+            <span class="font-label text-label-lg text-on-surface leading-snug" data-design-text-token="label-lg">Share in Emergency: ON</span>
+          </div>
+          <button type="button" role="switch" aria-checked="true" onclick="const on = this.getAttribute(&#39;aria-checked&#39;) === &#39;true&#39;; this.setAttribute(&#39;aria-checked&#39;, !on); this.classList.toggle(&#39;bg-primary&#39;, !on); this.classList.toggle(&#39;bg-outline-strong&#39;, on); this.firstElementChild.classList.toggle(&#39;translate-x-6&#39;, !on); this.firstElementChild.classList.toggle(&#39;translate-x-0&#39;, on);" class="relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full bg-primary p-1 transition-colors duration-state-change ease-state-change">
+            <span class="pointer-events-none inline-block h-6 w-6 translate-x-6 rounded-full bg-surface-card transition-transform duration-state-change ease-state-change"></span>
+          </button>
+        </label>
+
+        <div class="flex items-center">
+          <button type="button" class="min-h-[48px] px-gutter-sm font-label text-label-md text-on-critical-red-container underline underline-offset-4 hover:opacity-80">
+            <span data-design-text-token="label-md">Delete Profile</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Health Document Progress & Attached Documents Card -->
+      <section class="bg-surface-card border border-outline rounded-md p-gutter-lg flex flex-col gap-gutter-md" aria-labelledby="docs-heading">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 id="docs-heading" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Health Document Progress</h2>
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">bar_chart</span>
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Readiness: 3 of 4 Complete</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-primary-container overflow-hidden" role="progressbar" aria-valuenow="75" aria-valuemin="0" aria-valuemax="100" aria-label="Readiness 3 of 4 Complete">
+            <div class="h-full w-3/4 rounded-full bg-primary"></div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Attached Health Documents</h3>
+
+          <a href="#view-rx" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="min-h-[48px] bg-surface border border-outline rounded-md p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-primary transition-colors duration-state-change">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <div class="w-10 h-10 rounded-sm bg-surface-card border border-outline text-primary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">description</span>
+              </div>
+              <div class="min-w-0">
+                <span class="font-title text-title-md text-on-surface leading-snug block break-words" data-design-text-token="title-md">rx_checkup.jpg</span>
+                <span class="font-body text-body-md text-on-surface-variant leading-snug block" data-design-text-token="body-md">Prescription • 320 KB</span>
+              </div>
+            </div>
+            <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="shrink-0 inline-flex items-center gap-1 px-gutter-sm py-1 rounded-full bg-verified-green-container text-on-verified-green-container font-label text-label-sm">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="label-sm">SYNCED</span>
+            </span>
+          </a>
+
+          <a href="#view-cmchis" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="min-h-[48px] bg-surface border border-outline rounded-md p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-primary transition-colors duration-state-change">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <div class="w-10 h-10 rounded-sm bg-surface-card border border-outline text-primary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">picture_as_pdf</span>
+              </div>
+              <div class="min-w-0">
+                <span class="font-title text-title-md text-on-surface leading-snug block break-words" data-design-text-token="title-md">cmchis_card.pdf</span>
+                <span class="font-body text-body-md text-on-surface-variant leading-snug block text-balance" data-design-text-token="body-md">Insurance Card • 1.1 MB</span>
+              </div>
+            </div>
+            <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="shrink-0 inline-flex items-center gap-1 px-gutter-sm py-1 rounded-full bg-verified-green-container text-on-verified-green-container font-label text-label-sm">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="label-sm">SYNCED</span>
+            </span>
+          </a>
+
+          <p class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Patient-provided reference — verify clinically at ER.</p>
+        </div>
+
+        <!-- Stacked Action Buttons -->
+        <div class="flex flex-col gap-gutter-sm pt-gutter-xs">
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full min-h-[52px] px-gutter-lg py-gutter-sm rounded-md bg-surface-card text-on-surface border border-outline-strong font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm text-center leading-snug hover:bg-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+            <span data-design-text-token="label-lg">Edit Health Details</span>
+          </button>
+
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full min-h-[52px] px-gutter-lg py-gutter-sm rounded-md bg-primary text-on-primary font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm text-center leading-snug hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg">Upload Report / Card</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Persistent 3-Tab Bottom Bar -->
+    <nav aria-label="Primary Navigation" class="sticky bottom-0 z-30 bg-surface-card border-t border-outline grid grid-cols-3">
+      <a href="../emergency-id/EmergencyIDHealthRecords.html" aria-current="page" class="min-h-[60px] px-gutter-xs py-gutter-sm flex flex-col items-center justify-center gap-1 border-t-2 border-primary text-primary text-center leading-tight">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">medical_information</span>
+        <span class="font-label text-label-md leading-tight" data-design-text-token="label-md">Emergency ID</span>
+      </a>
+
+      <a href="../scheme-wallet/SchemeWalletConsentReceipts.html" class="min-h-[60px] px-gutter-xs py-gutter-sm flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:bg-surface text-center leading-tight">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">account_balance_wallet</span>
+        <span class="font-label text-label-md leading-tight" data-design-text-token="label-md">Schemes</span>
+      </a>
+
+      <a href="../blood-donor/BloodDonorOptInAlerts.html" class="min-h-[60px] px-gutter-xs py-gutter-sm flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:bg-surface text-center leading-tight">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">bloodtype</span>
+        <span class="font-label text-label-md leading-tight" data-design-text-token="label-md">Blood Donor</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+</body></html>

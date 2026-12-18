@@ -1,0 +1,303 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PranaCare — Blood Donor &amp; Alerts</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0f4c5c',
+        'on-primary': '#ffffff',
+        'primary-container': '#dcf5ff',
+        'on-primary-container': '#001f28',
+        'surface': '#f3f8f9',
+        'on-surface': '#0f172a',
+        'surface-card': '#ffffff',
+        'on-surface-card': '#0f172a',
+        'on-surface-variant': '#475569',
+        'outline': '#dbe7ea',
+        'outline-strong': '#94a3b8',
+        'verified-green': '#16a34a',
+        'on-verified-green': '#272727',
+        'verified-green-container': '#dcfce7',
+        'on-verified-green-container': '#166534',
+        'alert-amber': '#d97706',
+        'on-alert-amber': '#0f172a',
+        'alert-amber-container': '#fef3c7',
+        'on-alert-amber-container': '#92400e',
+        'critical-red': '#dc2626',
+        'on-critical-red': '#ffffff',
+        'critical-red-container': '#fee2e2',
+        'on-critical-red-container': '#991b1b',
+        'slate': '#475569',
+        'on-slate': '#ffffff',
+        'slate-container': '#f1f5f9',
+        'on-slate-container': '#334155',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Roboto Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="max-w-[390px] mx-auto min-h-[884px] bg-surface flex flex-col border-x border-outline" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Persistent Top Header + Language Strip -->
+    <header class="sticky top-0 z-30 bg-surface-card border-b border-outline flex flex-col">
+      <div class="px-gutter-lg py-gutter-sm flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="font-headline text-headline-lg text-primary" data-design-text-token="headline-lg">PranaCare</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-verified-green inline-block shrink-0" role="status" aria-label="Online"></span>
+        </div>
+
+        <div class="flex items-center gap-gutter-xs shrink-0">
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" aria-label="Read Aloud" class="min-h-[48px] px-gutter-md py-1.5 rounded-md bg-surface border border-outline text-on-surface font-label text-label-md inline-flex items-center gap-1.5 hover:bg-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">volume_up</span>
+            <span data-design-text-token="label-md">Read Aloud</span>
+          </button>
+
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Settings" class="w-12 h-12 rounded-full bg-surface-card text-on-surface-variant inline-flex items-center justify-center hover:bg-slate-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">settings</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 5-Language Pill Bar -->
+      <div class="px-gutter-lg py-gutter-xs border-t border-outline bg-surface flex items-center gap-1.5 overflow-x-auto" role="group" aria-label="Language selection">
+        <span class="material-symbols-outlined text-[16px] text-on-surface-variant shrink-0" aria-hidden="true">language</span>
+        <button type="button" aria-pressed="true" class="min-h-[36px] px-gutter-sm py-1 rounded-full bg-primary-container text-primary font-label text-label-sm shrink-0">EN</button>
+        <button type="button" aria-pressed="false" class="min-h-[36px] px-gutter-sm py-1 rounded-full text-on-surface-variant font-label text-label-sm hover:bg-surface-card shrink-0">தமிழ்</button>
+        <button type="button" aria-pressed="false" class="min-h-[36px] px-gutter-sm py-1 rounded-full text-on-surface-variant font-label text-label-sm hover:bg-surface-card shrink-0">తెలుగు</button>
+        <button type="button" aria-pressed="false" class="min-h-[36px] px-gutter-sm py-1 rounded-full text-on-surface-variant font-label text-label-sm hover:bg-surface-card shrink-0">മലയാളം</button>
+        <button type="button" aria-pressed="false" class="min-h-[36px] px-gutter-sm py-1 rounded-full text-on-surface-variant font-label text-label-sm hover:bg-surface-card shrink-0">ಕನ್ನಡ</button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-md">
+
+      <!-- Top Incoming Urgent Alert Card -->
+      <article data-component-id="card-alert-action" data-component-type="card" data-component-variant="action" class="bg-surface-card text-on-surface-card border border-critical-red border-l-4 border-l-critical-red rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-start gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-[24px] text-critical-red shrink-0 mt-0.5" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">e911_emergency</span>
+            <div class="flex flex-col gap-1 min-w-0">
+              <h1 class="font-headline text-headline-md text-on-surface leading-snug" data-design-text-token="headline-md">Blood Bank Urgent Request (Anna Univ Centre)</h1>
+              <p class="font-body text-body-md text-on-surface-variant leading-snug" data-design-text-token="body-md">O-Negative needed near Guindy / Anna Univ • Ref: XFER-204</p>
+            </div>
+          </div>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Read Alert Aloud" class="w-12 h-12 shrink-0 rounded-full bg-surface text-on-surface-variant inline-flex items-center justify-center hover:bg-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">volume_up</span>
+          </button>
+        </div>
+
+        <footer class="grid grid-cols-[1.35fr_1fr] gap-gutter-sm">
+          <button data-component-id="button-verified" data-component-type="button" data-component-variant="primary" type="button" class="min-h-[52px] px-gutter-sm py-gutter-sm rounded-md bg-verified-green text-on-verified-green font-label text-label-md inline-flex items-center justify-center gap-1.5 text-center leading-snug hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-verified-green">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">check_circle</span>
+            <span data-design-text-token="label-md">Yes, I can donate</span>
+          </button>
+
+          <button data-component-id="button-slate-outline" data-component-type="button" data-component-variant="secondary" type="button" class="min-h-[52px] px-gutter-sm py-gutter-sm rounded-md bg-slate text-on-slate font-label text-label-md inline-flex items-center justify-center text-center leading-snug hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate">
+            <span data-design-text-token="label-md">Not now</span>
+          </button>
+        </footer>
+      </article>
+
+      <!-- Large Willing to Donate Blood Toggle Card -->
+      <section>
+        <label data-component-id="toggle-description" data-component-type="toggle" data-component-variant="with-description" class="w-full min-h-[48px] flex items-center justify-between gap-gutter-sm cursor-pointer bg-surface-card border border-outline rounded-md p-gutter-lg">
+          <div class="flex items-start gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-[22px] text-critical-red shrink-0 mt-0.5" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">water_drop</span>
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <span class="font-title text-title-md text-on-surface leading-snug" data-design-text-token="title-md">Willing to Donate Blood</span>
+              <span class="font-body text-body-md text-on-surface-variant leading-snug" data-design-text-token="body-md" id="donor-privacy-desc">Coarse zone only • No live GPS • Deleted after alert</span>
+            </div>
+          </div>
+          <button type="button" role="switch" aria-checked="true" aria-describedby="donor-privacy-desc" onclick="const on = this.getAttribute(&#39;aria-checked&#39;) === &#39;true&#39;; this.setAttribute(&#39;aria-checked&#39;, !on); this.classList.toggle(&#39;bg-primary&#39;, !on); this.classList.toggle(&#39;bg-outline-strong&#39;, on); this.firstElementChild.classList.toggle(&#39;translate-x-6&#39;, !on); this.firstElementChild.classList.toggle(&#39;translate-x-0&#39;, on);" class="relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full bg-primary p-1 transition-colors duration-state-change ease-state-change">
+            <span class="pointer-events-none inline-block h-6 w-6 translate-x-6 rounded-full bg-surface-card transition-transform duration-state-change ease-state-change"></span>
+          </button>
+        </label>
+      </section>
+
+      <!-- Spacious Eligibility Form Card -->
+      <section class="bg-surface-card border border-outline rounded-md p-gutter-lg flex flex-col gap-gutter-md" aria-labelledby="eligibility-form-heading">
+        <h2 id="eligibility-form-heading" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Eligibility Form</h2>
+
+        <!-- Blood Group Chip Row -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Blood Group</span>
+          <div class="grid grid-cols-4 gap-gutter-sm" role="radiogroup" aria-label="Blood Group">
+            <button type="button" class="min-h-[48px] rounded-md border border-outline-strong bg-surface-card text-on-surface font-label text-label-lg">O+</button>
+            <button type="button" aria-checked="true" class="min-h-[48px] rounded-md border border-primary bg-primary-container text-primary font-label text-label-lg">O-</button>
+            <button type="button" class="min-h-[48px] rounded-md border border-outline-strong bg-surface-card text-on-surface font-label text-label-lg">A+</button>
+            <button type="button" class="min-h-[48px] rounded-md border border-outline-strong bg-surface-card text-on-surface font-label text-label-lg">A-</button>
+            <button type="button" class="min-h-[48px] rounded-md border border-outline-strong bg-surface-card text-on-surface font-label text-label-lg">B+</button>
+            <button type="button" class="min-h-[48px] rounded-md border border-outline-strong bg-surface-card text-on-surface font-label text-label-lg">B-</button>
+            <button type="button" class="min-h-[48px] rounded-md border border-outline-strong bg-surface-card text-on-surface font-label text-label-lg">AB+</button>
+            <button type="button" class="min-h-[48px] rounded-md border border-outline-strong bg-surface-card text-on-surface font-label text-label-lg">AB-</button>
+          </div>
+        </div>
+
+        <!-- Sex Selector -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Sex</span>
+          <div class="flex items-center gap-gutter-sm" role="radiogroup" aria-label="Sex">
+            <button type="button" aria-checked="true" class="min-h-[48px] px-gutter-xl rounded-md border border-primary bg-primary-container text-primary font-label text-label-lg">Male</button>
+            <button type="button" class="min-h-[48px] px-gutter-xl rounded-md border border-outline-strong bg-surface-card text-on-surface font-label text-label-lg">Female</button>
+          </div>
+        </div>
+
+        <!-- Date of Birth & Last Donation Side-by-Side -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Date of Birth &amp; Last Donation</span>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <input type="text" aria-label="Date of Birth" value="14/06/1992" placeholder="DD/MM/YYYY" class="w-full min-h-[48px] px-gutter-sm py-gutter-sm rounded-md bg-surface-card border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary tabular-nums">
+            <input type="text" aria-label="Last Donation Date" value="10/07/2026" placeholder="DD/MM/YYYY" class="w-full min-h-[48px] px-gutter-sm py-gutter-sm rounded-md bg-surface-card border border-outline-strong text-on-surface font-body text-body-md focus:border-primary focus:ring-2 focus:ring-primary tabular-nums">
+          </div>
+          <label class="min-h-[48px] flex items-center gap-gutter-sm cursor-pointer">
+            <input type="checkbox" class="w-5 h-5 rounded-sm border-outline-strong text-primary focus:ring-primary">
+            <span class="font-body text-body-md text-on-surface leading-snug" data-design-text-token="body-md">Never donated</span>
+          </label>
+        </div>
+
+        <!-- Area / Coarse Zone Dropdown -->
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Area</span>
+          <select class="w-full min-h-[48px] px-gutter-md py-gutter-sm rounded-md bg-surface-card border border-outline-strong text-on-surface font-body text-body-lg focus:border-primary focus:ring-2 focus:ring-primary">
+            <option selected>Guindy / Anna Univ</option>
+            <option>Adyar / Besant Nagar</option>
+            <option>T. Nagar / Saidapet</option>
+            <option>Velachery / Pallikaranai</option>
+          </select>
+        </label>
+
+        <!-- Checkboxes -->
+        <div class="flex flex-col gap-gutter-xs">
+          <label class="min-h-[48px] flex items-start gap-gutter-sm py-1 cursor-pointer">
+            <input type="checkbox" checked class="w-5 h-5 mt-0.5 shrink-0 rounded-sm border-outline-strong text-primary focus:ring-primary">
+            <span class="font-body text-body-md text-on-surface leading-snug" data-design-text-token="body-md">No emergency-response shift in last 24 hours</span>
+          </label>
+
+          <label class="min-h-[48px] flex items-start gap-gutter-sm py-1 cursor-pointer">
+            <input type="checkbox" class="w-5 h-5 mt-0.5 shrink-0 rounded-sm border-outline-strong text-primary focus:ring-primary">
+            <span class="font-body text-body-md text-on-surface leading-snug" data-design-text-token="body-md">Notify me only when my blood group is low in my zone</span>
+          </label>
+        </div>
+
+        <!-- Eligibility Status Banner -->
+        <div class="bg-verified-green-container border border-verified-green rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+          <span class="font-title text-title-md text-on-verified-green-container" data-design-text-token="title-md">Eligibility Status</span>
+          <div>
+            <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1.5 px-gutter-md py-1 rounded-full bg-verified-green-container text-on-verified-green-container font-label text-label-md border border-verified-green">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
+              <span data-design-text-token="label-md">ELIGIBLE / நல்கொடைக்குத் தகுதி</span>
+            </span>
+          </div>
+          <p class="font-body text-body-md text-on-verified-green-container leading-snug" data-design-text-token="body-md">
+            90d Male / 120d Female cooldown • Age 18-65 (first-time ≤ 60)
+          </p>
+          <p class="font-label text-label-sm text-on-verified-green-container leading-snug" data-design-text-token="label-sm">
+            Weight ≥ 45 kg (350 ml) / ≥ 55 kg (450 ml) &amp; Hb ≥ 12.5 g/dL checked at centre
+          </p>
+          <p class="font-label text-label-sm text-on-verified-green-container leading-snug" data-design-text-token="label-sm">
+            If in cooldown: Eligible again on [Date]
+          </p>
+        </div>
+
+        <!-- Bottom Action Row -->
+        <div class="flex items-stretch gap-gutter-sm pt-gutter-xs">
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="flex-1 min-h-[52px] px-gutter-md py-gutter-sm rounded-md bg-primary text-on-primary font-label text-label-lg inline-flex items-center justify-center text-center leading-snug hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span data-design-text-token="label-lg">Check Eligibility &amp; Opt In</span>
+          </button>
+
+          <button data-component-id="button-mic-speak" data-component-type="button" data-component-variant="icon" type="button" aria-label="Tap to Speak" class="min-w-[64px] min-h-[52px] px-gutter-sm py-1 rounded-md bg-surface border border-outline-strong text-primary flex flex-col items-center justify-center hover:bg-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">mic</span>
+            <span class="font-label text-label-sm leading-tight" data-design-text-token="label-sm">Tap to Speak</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Persistent 3-Tab Bottom Bar -->
+    <nav aria-label="Primary Navigation" class="sticky bottom-0 z-30 bg-surface-card border-t border-outline grid grid-cols-3">
+      <a href="../emergency-id/EmergencyIDHealthRecords.html" class="min-h-[60px] px-gutter-xs py-gutter-sm flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:bg-surface text-center leading-tight">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">medical_information</span>
+        <span class="font-label text-label-md leading-tight" data-design-text-token="label-md">Emergency ID</span>
+      </a>
+
+      <a href="../scheme-wallet/SchemeWalletConsentReceipts.html" class="min-h-[60px] px-gutter-xs py-gutter-sm flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:bg-surface text-center leading-tight">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">account_balance_wallet</span>
+        <span class="font-label text-label-md leading-tight" data-design-text-token="label-md">Schemes</span>
+      </a>
+
+      <a href="../blood-donor/BloodDonorOptInAlerts.html" aria-current="page" class="min-h-[60px] px-gutter-xs py-gutter-sm flex flex-col items-center justify-center gap-1 border-t-2 border-primary text-primary text-center leading-tight">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">bloodtype</span>
+        <span class="font-label text-label-md leading-tight" data-design-text-token="label-md">Blood Donor</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+</body></html>
