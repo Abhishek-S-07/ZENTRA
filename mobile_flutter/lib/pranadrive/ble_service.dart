@@ -50,6 +50,10 @@ class SensorVitals {
     required this.triage,
     required this.paymentCard,
     this.sensorHardwareConnected = true,
+    this.sensorConnected = true,
+    this.perfusion,
+    this.latitude,
+    this.longitude,
   });
 
   final int heartRate;
@@ -58,6 +62,10 @@ class SensorVitals {
   final int? triage;
   final int? paymentCard;
   final bool sensorHardwareConnected;
+  final bool sensorConnected;
+  final double? perfusion;
+  final double? latitude;
+  final double? longitude;
 
   int get hr => heartRate;
   int get spo2 => oxygen;
@@ -67,13 +75,23 @@ class SensorVitals {
 
   factory SensorVitals.fromJson(Map<String, dynamic> json) {
     final hardwareValue = _optionalInt(json, 'hw');
+    final heartRate = _requiredInt(json, 'hr');
+    final oxygen = _requiredInt(json, 'spo2');
+    final legacyFinger = _optionalInt(json, 'f');
     return SensorVitals(
-      heartRate: _requiredInt(json, 'hr'),
-      oxygen: _requiredInt(json, 'spo2'),
-      fingerDetected: _requiredInt(json, 'f') == 1,
-      triage: _optionalInt(json, 't'),
+      heartRate: heartRate,
+      oxygen: oxygen,
+      fingerDetected: legacyFinger == null
+          ? _optionalBool(json['fingerPresent']) ??
+                (heartRate > 0 || oxygen > 0)
+          : legacyFinger == 1,
+      triage: _optionalInt(json, 'triage') ?? _optionalInt(json, 't'),
       paymentCard: _optionalInt(json, 's'),
       sensorHardwareConnected: hardwareValue != 0,
+      sensorConnected: true,
+      perfusion: _optionalDouble(json['perfusion']),
+      latitude: _optionalDouble(json['lat']),
+      longitude: _optionalDouble(json['lon']),
     );
   }
 }
@@ -272,6 +290,24 @@ class BleService {
     await buzzer.write(const [1], withoutResponse: withoutResponse);
   }
 
+  Future<bool> tryTriggerBuzzer() async {
+    if (!_connected || _buzzer == null) return false;
+    try {
+      await triggerBuzzer();
+      await Future<void>.delayed(const Duration(milliseconds: 140));
+      final buzzer = _buzzer;
+      if (_connected && buzzer != null) {
+        final withoutResponse =
+            !buzzer.properties.write && buzzer.properties.writeWithoutResponse;
+        await buzzer.write(const [0], withoutResponse: withoutResponse);
+      }
+      return true;
+    } on Object {
+      // Signal clearance must remain usable even when the optional buzzer fails.
+      return false;
+    }
+  }
+
   Future<void> dispose() async {
     await disconnect();
     await _vitalsController.close();
@@ -366,7 +402,9 @@ class BleService {
       final id = device.remoteId.str;
       final adv = device.advName.trim();
       final platform = device.platformName.trim();
-      final name = platform.isNotEmpty
+      final name = adv == deviceName
+          ? deviceName
+          : platform.isNotEmpty
           ? platform
           : adv.isNotEmpty
           ? adv
@@ -404,7 +442,9 @@ class BleService {
           ? result.advertisementData.advName.trim()
           : device.advName.trim();
       final platformName = device.platformName.trim();
-      final name = platformName.isNotEmpty
+      final name = advName == deviceName
+          ? deviceName
+          : platformName.isNotEmpty
           ? platformName
           : advName.isNotEmpty
           ? advName
@@ -495,6 +535,9 @@ class BleService {
 }
 
 int _compareDevices(NearbyBleDevice first, NearbyBleDevice second) {
+  final firstExact = first.name == BleService.deviceName;
+  final secondExact = second.name == BleService.deviceName;
+  if (firstExact != secondExact) return firstExact ? -1 : 1;
   if (first.matchesPranaDrive != second.matchesPranaDrive) {
     return first.matchesPranaDrive ? -1 : 1;
   }
@@ -531,4 +574,29 @@ int? _parseSensorInt(Object? value) {
   };
   if (numericValue == null || !numericValue.isFinite) return null;
   return numericValue.round();
+}
+
+bool? _optionalBool(Object? value) => switch (value) {
+  bool flag => flag,
+  num number when number == 0 => false,
+  num number when number == 1 => true,
+  String text when text.trim().toLowerCase() == 'true' => true,
+  String text when text.trim().toLowerCase() == 'false' => false,
+  String text when num.tryParse(text.trim()) == 0 => false,
+  String text when num.tryParse(text.trim()) == 1 => true,
+  null => null,
+  _ => throw const FormatException('Sensor value "fingerPresent" is invalid'),
+};
+
+double? _optionalDouble(Object? value) {
+  if (value == null) return null;
+  final parsed = switch (value) {
+    num number => number.toDouble(),
+    String text => double.tryParse(text.trim()),
+    _ => null,
+  };
+  if (parsed == null || !parsed.isFinite) {
+    throw const FormatException('Sensor numeric value is invalid');
+  }
+  return parsed;
 }

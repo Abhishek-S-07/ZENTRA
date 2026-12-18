@@ -9,12 +9,14 @@ import 'translations.dart';
 
 class VoiceAssistant {
   VoiceAssistant() {
-    unawaited(_prepareVoices());
+    _initialized = _prepareVoices();
   }
 
   final FlutterTts _tts = FlutterTts();
   final SpeechToText _speech = SpeechToText();
-  final Map<String, Map<String, String>> _voicesByLocale = {};
+  late final Future<void> _initialized;
+  final Map<String, List<Map<String, String>>> _voicesByLocale = {};
+  final Map<String, Map<String, String>> _selectedVoices = {};
   bool _ready = false;
 
   Future<void> _prepareVoices() async {
@@ -35,15 +37,20 @@ class VoiceAssistant {
                 final bScore = _voiceScore(b);
                 return bScore.compareTo(aScore);
               });
+          _voicesByLocale[locale] = matches
+              .map(
+                (voice) => Map<String, String>.from(
+                  voice.map((key, value) => MapEntry('$key', '$value')),
+                ),
+              )
+              .toList(growable: false);
           if (matches.isNotEmpty) {
-            _voicesByLocale[locale] = Map<String, String>.from(
-              matches.first.map((key, value) => MapEntry('$key', '$value')),
-            );
+            _selectedVoices[locale] = _voicesByLocale[locale]!.first;
           }
         }
       }
       await _tts.setLanguage('en-IN');
-      final englishVoice = _voicesByLocale['en-IN'];
+      final englishVoice = _selectedVoices['en-IN'];
       if (englishVoice != null) await _tts.setVoice(englishVoice);
       _ready = true;
     } on MissingPluginException {
@@ -56,9 +63,30 @@ class VoiceAssistant {
   int _voiceScore(Map voice) {
     final name = '${voice['name'] ?? ''}'.toLowerCase();
     final quality = int.tryParse('${voice['quality'] ?? ''}') ?? 0;
-    final network = voice['network_required'] == true ? 1 : 0;
+    final network = voice['network_required'] == true ? -2 : 1;
     final natural = name.contains('neural') || name.contains('natural') ? 3 : 0;
     return quality * 2 + network + natural;
+  }
+
+  List<Map<String, String>> voicesForLanguage(String languageCode) =>
+      List.unmodifiable(_voicesByLocale[languageCode] ?? const []);
+
+  String? selectedVoiceName(String languageCode) =>
+      _selectedVoices[languageCode]?['name'];
+
+  Future<void> selectVoice(
+    String languageCode,
+    Map<String, String> voice,
+  ) async {
+    _selectedVoices[languageCode] = voice;
+    try {
+      await _tts.setLanguage(languageCode);
+      await _tts.setVoice(voice);
+    } on MissingPluginException {
+      _ready = false;
+    } on PlatformException {
+      _ready = false;
+    }
   }
 
   Future<void> speakInLanguage(
@@ -69,7 +97,7 @@ class VoiceAssistant {
     try {
       if (urgent) await _tts.stop();
       await _tts.setLanguage(languageCode);
-      final voice = _voicesByLocale[languageCode];
+      final voice = _selectedVoices[languageCode];
       if (voice != null) await _tts.setVoice(voice);
       await _tts.speak(phrase);
     } on MissingPluginException {
@@ -81,7 +109,10 @@ class VoiceAssistant {
 
   Future<bool> listen(
     void Function(String command) onCommand, {
+    required String languageCode,
+    bool onDevice = false,
     void Function(bool listening)? onListeningChanged,
+    void Function(String transcript)? onTranscript,
   }) async {
     try {
       final available = await _speech.initialize(
@@ -93,20 +124,16 @@ class VoiceAssistant {
       if (!available) return false;
       await _speech.listen(
         listenOptions: SpeechListenOptions(
+          localeId: languageCode,
+          onDevice: onDevice,
           listenFor: Duration(seconds: 8),
           pauseFor: Duration(seconds: 3),
         ),
         onResult: (result) {
+          final words = result.recognizedWords.trim();
+          if (words.isNotEmpty) onTranscript?.call(words);
           if (!result.finalResult) return;
-          final words = result.recognizedWords.toLowerCase();
-          if (words.contains('road blocked') ||
-              words.contains('change route')) {
-            onCommand('blocked');
-          } else if (words.contains('repeat')) {
-            onCommand('repeat');
-          } else if (words.contains('open map')) {
-            onCommand('map');
-          }
+          if (words.isNotEmpty) onCommand(words);
         },
       );
       return true;
@@ -162,4 +189,6 @@ class VoiceAssistant {
   }
 
   bool get isReady => _ready;
+
+  Future<void> get initialized => _initialized;
 }

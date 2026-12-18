@@ -26,6 +26,17 @@
 		<string>$(FLUTTER_BUILD_NUMBER)</string>
 		<key>NSCameraUsageDescription</key>
 		<string>PranaDrive uses the camera to scan patient cards.</string>
+		<key>NSMicrophoneUsageDescription</key>
+		<string>PranaDrive uses the microphone for hands-free driver commands.</string>
+		<key>NSLocalNetworkUsageDescription</key>
+		<string>PranaDrive connects to the local traffic control room for signal clearance requests.</string>
+		<key>NSAppTransportSecurity</key>
+		<dict>
+			<key>NSAllowsLocalNetworking</key>
+			<true/>
+		</dict>
+		<key>NSSpeechRecognitionUsageDescription</key>
+		<string>PranaDrive recognizes driver commands to select app options.</string>
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<key>UIApplicationSceneManifest</key>

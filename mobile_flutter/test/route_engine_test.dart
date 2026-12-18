@@ -9,6 +9,139 @@ import 'package:mobile_flutter/pranadrive/patient_qr_payload.dart';
 import 'package:mobile_flutter/pranadrive/route_engine.dart';
 
 void main() {
+  test('fetches traffic-aware Google routes and sorts by live ETA', () async {
+    final client = MockClient((request) async {
+      expect(request.method, 'POST');
+      expect(
+        request.url.toString(),
+        'https://routes.googleapis.com/directions/v2:computeRoutes',
+      );
+      expect(request.headers['Content-Type'], 'application/json');
+      expect(request.headers['X-Goog-Api-Key'], 'test-key');
+      expect(
+        request.headers['X-Goog-FieldMask'],
+        'routes.duration,routes.staticDuration,routes.distanceMeters,'
+        'routes.polyline.encodedPolyline,routes.description,routes.warnings,'
+        'routes.travelAdvisory.speedReadingIntervals',
+      );
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      expect(body['travelMode'], 'DRIVE');
+      expect(body['routingPreference'], 'TRAFFIC_AWARE_OPTIMAL');
+      expect(body['computeAlternativeRoutes'], isTrue);
+      expect(body['extraComputations'], ['TRAFFIC_ON_POLYLINE']);
+      expect(body['origin']['location']['latLng']['latitude'], 13.0109);
+      return http.Response(
+        jsonEncode({
+          'routes': [
+            {
+              'duration': '840s',
+              'staticDuration': '600s',
+              'distanceMeters': 4200,
+              'polyline': {'encodedPolyline': '_p~iF~ps|U_ulLnnqC_mqNvxq`@'},
+              'description': 'Slower route',
+              'warnings': ['Road work'],
+              'travelAdvisory': {
+                'speedReadingIntervals': [
+                  {
+                    'startPolylinePointIndex': 0,
+                    'endPolylinePointIndex': 1,
+                    'speed': 'SLOW',
+                  },
+                  {
+                    'startPolylinePointIndex': 1,
+                    'endPolylinePointIndex': 2,
+                    'speed': 'TRAFFIC_JAM',
+                  },
+                ],
+              },
+            },
+            {
+              'duration': '540s',
+              'staticDuration': '480s',
+              'distanceMeters': 3900,
+              'polyline': {'encodedPolyline': '_p~iF~ps|U_ulLnnqC_mqNvxq`@'},
+              'description': 'Fastest route',
+              'warnings': [],
+            },
+          ],
+        }),
+        200,
+      );
+    });
+    final engine = RouteEngine(
+      client: client,
+      endpoints: const [],
+      googleRoutesApiKey: 'test-key',
+    );
+    addTearDown(engine.dispose);
+    final hospital = HospitalTarget(
+      id: 'target',
+      name: 'Test Hospital',
+      shortName: 'Test',
+      location: const LatLng(13.02, 80.25),
+    );
+
+    final routes = await engine.fetchAllHospitalRoutes(
+      origin: RouteEngine.defaultOrigin,
+      hospitals: [hospital],
+    );
+
+    expect(routes.map((route) => route.summary), [
+      'Fastest route',
+      'Slower route',
+    ]);
+    expect(routes.first.source, 'google_traffic');
+    expect(routes.first.durationMinutes, 9);
+    expect(routes.first.staticDurationMinutes, 8);
+    expect(routes.first.trafficDelayMinutes, 1);
+    expect(routes.last.trafficDelayMinutes, 4);
+    expect(routes.last.trafficStatus, '+4 min delay');
+    expect(routes.last.warnings, ['Road work']);
+    expect(routes.last.trafficSegments, hasLength(2));
+    expect(routes.last.trafficSegments.first.speed, 'SLOW');
+    expect(routes.last.trafficSegments.first.points, hasLength(2));
+    expect(
+      routes.last.trafficSegments.first.points.last,
+      routes.last.trafficSegments[1].points.first,
+    );
+    expect(routes.first.points, hasLength(3));
+    expect(routes.first.points.first.latitude, closeTo(38.5, 0.00001));
+    expect(routes.first.points.first.longitude, closeTo(-120.2, 0.00001));
+  });
+
+  test('falls back to OSRM when Google Routes is rate limited', () async {
+    final client = MockClient((request) async {
+      if (request.method == 'POST') {
+        expect(request.url.host, 'routes.googleapis.com');
+        return http.Response('Rate limited', 429);
+      }
+      expect(request.method, 'GET');
+      expect(request.url.host, 'osrm.test');
+      return http.Response(jsonEncode(_osrmResponse), 200);
+    });
+    final engine = RouteEngine(
+      client: client,
+      endpoints: const ['https://osrm.test'],
+      googleRoutesApiKey: 'test-key',
+    );
+    addTearDown(engine.dispose);
+    final hospital = HospitalTarget(
+      id: 'target',
+      name: 'Test Hospital',
+      shortName: 'Test',
+      location: const LatLng(13.02, 80.25),
+    );
+
+    final routes = await engine.fetchAllHospitalRoutes(
+      origin: RouteEngine.defaultOrigin,
+      hospitals: [hospital],
+    );
+
+    expect(routes, hasLength(2));
+    expect(routes.first.source, 'osrm');
+    expect(routes.first.durationMinutes, 10);
+  });
+
   test('fetches and parses actual OSRM route geometry and values', () async {
     final client = MockClient((request) async {
       expect(request.method, 'GET');
@@ -237,6 +370,35 @@ void main() {
     });
 
     expect(vitals.isSensorHardwareConnected, isTrue);
+  });
+
+  test('parses PranaDrive-A1 telemetry and optional Node 1 coordinates', () {
+    final vitals = SensorVitals.fromJson({
+      'hr': 88,
+      'spo2': 97,
+      'fingerPresent': true,
+      'perfusion': 2.4,
+      'triage': 3,
+      'lat': 13.0827,
+      'lon': 80.2707,
+    });
+
+    expect(vitals.heartRate, 88);
+    expect(vitals.oxygen, 97);
+    expect(vitals.fingerDetected, isTrue);
+    expect(vitals.perfusion, 2.4);
+    expect(vitals.triage, 3);
+    expect(vitals.latitude, 13.0827);
+    expect(vitals.longitude, 80.2707);
+    expect(vitals.sensorConnected, isTrue);
+  });
+
+  test('infers finger presence from live vitals when f is absent', () {
+    final vitals = SensorVitals.fromJson({'hr': 72, 'spo2': 0});
+    expect(vitals.fingerDetected, isTrue);
+
+    final noFinger = SensorVitals.fromJson({'hr': 0, 'spo2': 0});
+    expect(noFinger.fingerDetected, isFalse);
   });
 
   test('reads patient details from supported QR field names', () {

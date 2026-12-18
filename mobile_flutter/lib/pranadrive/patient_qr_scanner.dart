@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:mobile_flutter/pranadrive/pranadrive_theme.dart';
 
 class PatientQrScanner extends StatefulWidget {
   const PatientQrScanner({
@@ -17,6 +18,7 @@ class PatientQrScanner extends StatefulWidget {
     required this.permissionSettingsLabel,
     required this.settingsLabel,
     required this.demoPayload,
+    required this.pasteLabel,
     super.key,
   });
 
@@ -29,6 +31,7 @@ class PatientQrScanner extends StatefulWidget {
   final String permissionSettingsLabel;
   final String settingsLabel;
   final String demoPayload;
+  final String pasteLabel;
 
   @override
   State<PatientQrScanner> createState() => _PatientQrScannerState();
@@ -195,6 +198,58 @@ class _PatientQrScannerState extends State<PatientQrScanner>
     Navigator.of(context).pop(widget.demoPayload);
   }
 
+  Future<void> _pastePayload() async {
+    final controller = TextEditingController();
+    try {
+      await _controller.stop();
+    } on Object {
+      // Keep the manual input path available if the camera already stopped.
+    }
+    if (!mounted) {
+      controller.dispose();
+      return;
+    }
+    final value = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(widget.pasteLabel),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          minLines: 3,
+          maxLines: 7,
+          decoration: const InputDecoration(
+            hintText: 'Paste PranaCare QR route or JSON payload',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, controller.text.trim()),
+            child: Text(widget.pasteLabel),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (value != null && value.isNotEmpty && mounted) {
+      _completed = true;
+      await _controller.stop();
+      if (mounted) Navigator.of(context).pop(value);
+    } else if (mounted && !_completed) {
+      try {
+        await _controller.start();
+      } on Object catch (error) {
+        _showCameraStartError(error);
+      }
+    }
+  }
+
   void _onDetect(BarcodeCapture capture) {
     if (!mounted || _completed) return;
     for (final barcode in capture.barcodes) {
@@ -232,17 +287,19 @@ class _PatientQrScannerState extends State<PatientQrScanner>
               if (_isInitializing)
                 Positioned.fill(
                   child: ColoredBox(
-                    color: Colors.black87,
+                    color: PranaDriveTheme.background.withValues(alpha: 0.96),
                     child: Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const CircularProgressIndicator(color: Colors.white),
+                          const CircularProgressIndicator(
+                            color: PranaDriveTheme.brand,
+                          ),
                           const SizedBox(height: 12),
                           Text(
                             widget.checkingLabel,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.white),
+                            style: const TextStyle(color: PranaDriveTheme.text),
                           ),
                         ],
                       ),
@@ -269,19 +326,34 @@ class _PatientQrScannerState extends State<PatientQrScanner>
         ),
         Padding(
           padding: const EdgeInsets.all(16),
-          child: SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () {
-                _useDemoPayload();
-              },
-              icon: const Icon(Icons.science_outlined),
-              label: Text(widget.demoLabel),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(56),
-                textStyle: const TextStyle(fontWeight: FontWeight.w900),
+          child: Column(
+            children: [
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _pastePayload,
+                  icon: const Icon(Icons.content_paste_rounded),
+                  label: Text(widget.pasteLabel),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                    textStyle: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _useDemoPayload,
+                  icon: const Icon(Icons.science_outlined),
+                  label: Text(widget.demoLabel),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                    textStyle: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -289,7 +361,7 @@ class _PatientQrScannerState extends State<PatientQrScanner>
   );
 
   Widget _cameraErrorView({MobileScannerException? error}) => ColoredBox(
-    color: Colors.black,
+    color: PranaDriveTheme.background,
     child: Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -304,7 +376,7 @@ class _PatientQrScannerState extends State<PatientQrScanner>
                   : widget.cameraErrorLabel,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                color: Colors.white,
+                color: PranaDriveTheme.text,
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
               ),
@@ -320,7 +392,10 @@ class _PatientQrScannerState extends State<PatientQrScanner>
               'Message: '
               '${error?.errorDetails?.message ?? _cameraStartException?.errorDetails?.message ?? _cameraStartFailureDetails ?? 'none'}',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
+              style: const TextStyle(
+                color: PranaDriveTheme.mutedText,
+                fontSize: 12,
+              ),
             ),
             const SizedBox(height: 16),
             Wrap(
@@ -328,7 +403,8 @@ class _PatientQrScannerState extends State<PatientQrScanner>
               runSpacing: 8,
               alignment: WrapAlignment.center,
               children: [
-                if (_cameraPermissionDenied && !_cameraPermissionPermanentlyDenied)
+                if (_cameraPermissionDenied &&
+                    !_cameraPermissionPermanentlyDenied)
                   FilledButton.icon(
                     onPressed: _retryScanner,
                     icon: const Icon(Icons.refresh_rounded),
